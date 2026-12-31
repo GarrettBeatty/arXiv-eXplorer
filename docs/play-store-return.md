@@ -11,7 +11,7 @@ The code in this version is ready to be built for Google Play. The steps below s
    If Play Console already has an upload numbered 50 or higher, raise `versionCode` in `app/build.gradle`.
 3. **Privacy policy.** The text is in `privacy.md`. Once this branch is merged and the project website works, it is
    served at `https://arxiv.beatty.codes/privacy/`. Use that link in the Data safety form and for the AdMob consent message, which cannot be
-   saved without it. Google's rules may also ask for a link inside the app, which does not exist yet.
+   saved without it. The app links to it in the settings.
 4. **Data safety form.** Draft answers are below.
 5. **Other forms in Play Console.** Expect to be asked about ads (yes, the app has them), the advertising ID
    (yes, for ads and analytics), content rating, target audience, and possibly others. Play Console shows the exact list.
@@ -78,8 +78,8 @@ a service working for you.
 
 **Points to check**
 
-- *Required or optional?* Users can switch ads off in the settings, but analytics and crash reports have no switch.
-  The draft therefore treats everything as required.
+- *Required or optional?* Users can switch off ads, and also usage statistics and crash reports, in the settings.
+  Google counts data as optional only if every user can opt out of it everywhere it is used, so check each type.
 - *Search words:* they go to arXiv to get results. The app does not store them, and does not send them to analytics
   itself. Decide whether to list "In-app search history" as collected.
 - *Favorites, downloads, read papers and settings:* they stay on the phone, so they need no answer.

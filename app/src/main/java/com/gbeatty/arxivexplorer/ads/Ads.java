@@ -6,6 +6,7 @@ import android.content.Context;
 import androidx.preference.PreferenceManager;
 
 import com.gbeatty.arxivexplorer.R;
+import com.gbeatty.arxivexplorer.privacy.Statistics;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus;
@@ -43,9 +44,9 @@ public final class Ads {
                 () -> {
                     if (activity.isFinishing() || activity.isDestroyed()) return;
                     UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity,
-                            formError -> startIfAllowed(context, consent));
+                            formError -> onConsentKnown(context, consent));
                 },
-                requestError -> startIfAllowed(context, consent));
+                requestError -> onConsentKnown(context, consent));
 
         // Consent from an earlier session counts straight away.
         startIfAllowed(context, consent);
@@ -59,8 +60,12 @@ public final class Ads {
                 == PrivacyOptionsRequirementStatus.REQUIRED;
     }
 
-    public static void showPrivacyChoices(Activity activity) {
+    public static void showPrivacyChoices(Activity activity, Runnable onAnswered) {
+        Context context = activity.getApplicationContext();
         UserMessagingPlatform.showPrivacyOptionsForm(activity, formError -> {
+            if (formError != null) return;
+            Statistics.forgetChoice(context);
+            onAnswered.run();
         });
     }
 
@@ -78,6 +83,11 @@ public final class Ads {
 
     static void forget(Runnable action) {
         waiting.remove(action);
+    }
+
+    private static void onConsentKnown(Context context, ConsentInformation consent) {
+        Statistics.update(context);
+        startIfAllowed(context, consent);
     }
 
     private static void startIfAllowed(Context context, ConsentInformation consent) {

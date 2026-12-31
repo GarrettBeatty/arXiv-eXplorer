@@ -37,9 +37,15 @@ Google and its advertising partners receive information to choose, show and meas
 - technical information, such as performance and crash data
 
 You can turn ads off in the app's settings. In the European Economic Area, the UK and Switzerland, the app asks for
-your choice first, and you can change it later under "Ad Privacy Choices" in the settings. You can also reset or
+your choice first, and you can change it later under "Privacy Choices" in the settings. You can also reset or
 delete the advertising ID in Android's settings.
 See [how Google uses information from apps](https://policies.google.com/technologies/partner-sites).
+
+## When usage statistics and crash reports are sent
+
+You can turn both on or off at any time in the app's settings, under "Usage Statistics and Crash Reports".
+In the European Economic Area, the UK and Switzerland they stay off unless you agree in the message the app shows,
+or turn them on yourself.
 
 ## Usage statistics (Google Analytics for Firebase)
 
@@ -70,7 +76,7 @@ Uninstalling the app stops any further collection.
 
 ## Your choices and rights
 
-You can turn ads off, reset your advertising ID, or uninstall the app. Depending on where you live, you may have the
+You can turn ads, usage statistics and crash reports off, reset your advertising ID, or uninstall the app. Depending on where you live, you may have the
 right to see, correct or delete your information, or to object to its use. Write to the address above. The app does
 not know who you are, so you may be asked for details that help find the right data. You can also complain to your
 local data protection authority.

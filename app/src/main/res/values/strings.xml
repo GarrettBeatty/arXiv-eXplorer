@@ -68,7 +68,11 @@
     <string name="ad_key">ads</string>
     <string name="pref_title_read">Read Indicator</string>
     <string name="pref_title_ads">Enable Ads</string>
-    <string name="pref_title_ad_privacy">Ad Privacy Choices</string>
+    <string name="pref_title_ad_privacy">Privacy Choices</string>
+    <string name="pref_title_statistics">Usage Statistics and Crash Reports</string>
+    <string name="pref_summary_statistics">Helps to find problems and improve the app</string>
+    <string name="pref_title_privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_url" translatable="false">https://arxiv.beatty.codes/privacy/</string>
     <string name="search_hint">Search for papers</string>
     <string name="send_feedback">Send Feedback</string>
     <string name="no_email_client">There are no email clients installed.</string>

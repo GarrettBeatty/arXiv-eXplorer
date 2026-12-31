@@ -21,6 +21,7 @@ import com.gbeatty.arxivexplorer.BuildConfig;
 import com.gbeatty.arxivexplorer.R;
 import com.gbeatty.arxivexplorer.ads.AdBanner;
 import com.gbeatty.arxivexplorer.ads.Ads;
+import com.gbeatty.arxivexplorer.privacy.Statistics;
 import com.gbeatty.arxivexplorer.base.BaseFragment;
 import com.gbeatty.arxivexplorer.base.EdgeToEdge;
 import com.gbeatty.arxivexplorer.category.CategoriesFragment;
@@ -88,6 +89,7 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
     protected void onResume() {
         super.onResume();
         // Here and not in onCreate, so the setting takes effect on return from the settings.
+        Statistics.update(this);
         Ads.start(this);
         adBanner.resume();
     }

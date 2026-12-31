@@ -1,6 +1,8 @@
 package com.gbeatty.arxivexplorer.settings;
 
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.Toast;
@@ -18,6 +20,7 @@ import androidx.preference.SwitchPreferenceCompat;
 import com.gbeatty.arxivexplorer.App;
 import com.gbeatty.arxivexplorer.R;
 import com.gbeatty.arxivexplorer.ads.Ads;
+import com.gbeatty.arxivexplorer.privacy.Statistics;
 import com.gbeatty.arxivexplorer.helpers.PaperFiles;
 import com.gbeatty.arxivexplorer.models.PaperStore;
 
@@ -118,6 +121,18 @@ public class SettingsActivity extends BaseSettingsActivity {
             generalCategory.addPreference(latex);
             generalCategory.addPreference(read);
             generalCategory.addPreference(ads);
+            SwitchPreferenceCompat statistics = new SwitchPreferenceCompat(requireContext());
+            // Not stored by the switch itself: until it is used, the consent message decides.
+            statistics.setPersistent(false);
+            statistics.setTitle(R.string.pref_title_statistics);
+            statistics.setSummary(R.string.pref_summary_statistics);
+            statistics.setChecked(Statistics.isAllowed(requireContext()));
+            statistics.setOnPreferenceChangeListener((preference, on) -> {
+                Statistics.setAllowed(requireContext(), (Boolean) on);
+                return true;
+            });
+            if (Statistics.isAvailable(requireContext())) generalCategory.addPreference(statistics);
+
             generalCategory.addPreference(deleteDownloadedPapers);
 
             sortBy.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
@@ -151,11 +166,25 @@ public class SettingsActivity extends BaseSettingsActivity {
                 Preference privacy = new Preference(requireContext());
                 privacy.setTitle(R.string.pref_title_ad_privacy);
                 privacy.setOnPreferenceClickListener(preference -> {
-                    Ads.showPrivacyChoices(requireActivity());
+                    Ads.showPrivacyChoices(requireActivity(), () -> {
+                        if (isAdded()) statistics.setChecked(Statistics.isAllowed(requireContext()));
+                    });
                     return true;
                 });
                 generalCategory.addPreference(privacy);
             }
+
+            Preference policy = new Preference(requireContext());
+            policy.setTitle(R.string.pref_title_privacy_policy);
+            policy.setOnPreferenceClickListener(preference -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.privacy_policy_url))));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(getActivity(), R.string.privacy_policy_url, Toast.LENGTH_LONG).show();
+                }
+                return true;
+            });
+            generalCategory.addPreference(policy);
 
             hideIconSpace(screen);
             setPreferenceScreen(screen);

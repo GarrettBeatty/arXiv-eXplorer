@@ -19,6 +19,14 @@
         android:name="com.google.android.gms.ads.APPLICATION_ID"
         android:value="${adMobAppId}"/>
 
+        <!-- Off until privacy/Statistics.java allows them -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+
     <activity
         android:name=".main.MainActivity"
         android:exported="true"
