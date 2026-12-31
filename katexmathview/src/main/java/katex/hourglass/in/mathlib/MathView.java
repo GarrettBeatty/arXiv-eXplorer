@@ -1,13 +1,18 @@
 package katex.hourglass.in.mathlib;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.TypedArray;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 import androidx.core.content.ContextCompat;
 
@@ -86,6 +91,42 @@ public class MathView extends WebView {
         getSettings().setBuiltInZoomControls(false);
         getSettings().setSupportZoom(false);
         getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
+        setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                return rebuildScreen();
+            }
+        });
+    }
+
+    private static final long MIN_TIME_BETWEEN_REBUILDS = 10_000;
+    private static Activity rebuilding;
+    private static long lastRebuild = -MIN_TIME_BETWEEN_REBUILDS;
+
+    /**
+     * Android can end the process that draws all MathViews, for example when memory is low. They
+     * cannot be used after that, so the screen is built again. Without this the whole app closes.
+     *
+     * @return false, which closes the app, if the process keeps dying
+     */
+    private boolean rebuildScreen() {
+        Context context = getContext();
+        while (context instanceof ContextWrapper && !(context instanceof Activity)) {
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        if (!(context instanceof Activity)) return false;
+        Activity activity = (Activity) context;
+        // Every MathView on the screen reports the same event.
+        if (activity == rebuilding || activity.isDestroyed()) return true;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastRebuild < MIN_TIME_BETWEEN_REBUILDS) return false;
+        lastRebuild = now;
+        rebuilding = activity;
+        activity.getWindow().getDecorView().post(() -> {
+            rebuilding = null;
+            activity.recreate();
+        });
+        return true;
     }
 
 
