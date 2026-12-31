@@ -11,6 +11,52 @@
 
 # setup_travis
 
+# Everything private stays outside this public repository.
+KEY_FOLDER = ENV["ARXIV_KEY_FOLDER"] || File.expand_path("~/.googleplay-arxiv")
+PLAY_KEY = File.join(KEY_FOLDER, "play-service-account.json")
+UPLOAD_KEY = File.join(KEY_FOLDER, "upload.keystore")
+UPLOAD_PASSWORD = File.join(KEY_FOLDER, "upload_password")
+PROJECT = File.expand_path("..", __dir__)
+STUDIO_JAVA = "/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+ENV["JAVA_HOME"] = STUDIO_JAVA if ENV["JAVA_HOME"].to_s.empty? && File.directory?(STUDIO_JAVA)
+
+# Stops early instead of building a release with test ads or without crash reports.
+def check_release_setup
+  [UPLOAD_KEY, UPLOAD_PASSWORD].each { |f| UI.user_error!("Missing #{f}") unless File.exist?(f) }
+  unless File.exist?(File.join(PROJECT, "app", "google-services.json"))
+    UI.user_error!("app/google-services.json is missing: the release would have no analytics or crash reports")
+  end
+  settings = File.expand_path("~/.gradle/gradle.properties")
+  text = File.exist?(settings) ? File.read(settings) : ""
+  %w[ADMOB_APP_ID ADMOB_BANNER_ID].each do |name|
+    UI.user_error!("#{name} is missing in #{settings}: the release would show test ads") unless text =~ /^#{name}=ca-app-pub-/
+  end
+end
+
+# The number in app/build.gradle, or one more than the highest on Google Play if that is higher.
+def next_version_code
+  gradle_file = File.read(File.join(PROJECT, "app", "build.gradle"))
+  local = gradle_file[/'VERSION_CODE'\)\.getOrElse\('(\d+)'\)/, 1].to_i
+  UI.user_error!("No version number found in app/build.gradle") if local.zero?
+  used = %w[internal alpha beta production].flat_map do |track|
+    google_play_track_version_codes(track: track, json_key: PLAY_KEY)
+  end
+  [local, used.map(&:to_i).max.to_i + 1].max
+end
+
+# The password goes to jarsigner as a file, so it never shows up in the output.
+def sign_bundle
+  built = File.join(PROJECT, "app/build/outputs/bundle/release/app-release.aab")
+  signed = File.join(PROJECT, "app/build/outputs/bundle/release/app-release-signed.aab")
+  java_bin = ENV["JAVA_HOME"].to_s.empty? ? "" : File.join(ENV["JAVA_HOME"], "bin/")
+  sh("#{java_bin}jarsigner", "-keystore", UPLOAD_KEY, "-storepass:file", UPLOAD_PASSWORD,
+     "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", "-signedjar", signed, built, "upload", log: false)
+  checked = sh("#{java_bin}jarsigner", "-verify", signed, log: false)
+  UI.user_error!("The bundle is not signed") unless checked.include?("jar verified")
+  UI.success("Signed bundle: #{signed}")
+  signed
+end
+
 default_platform(:android)
 
 platform :android do
@@ -20,15 +66,38 @@ platform :android do
     gradle(task: "test")
   end
 
+  desc "Builds the signed release bundle. Uploads nothing to Google Play"
+  lane :bundle do |options|
+    check_release_setup
+    properties = {}
+    properties["VERSION_CODE"] = options[:version_code] if options[:version_code]
+    gradle(task: "testDebugUnitTest bundleRelease", properties: properties)
+    sign_bundle
+  end
+
+  desc "Checks the key and the whole upload with Google Play, without publishing anything"
+  lane :check do
+    upload_internal(validate_only: true)
+  end
+
+  desc "Tests, builds, signs and uploads a release to the internal test track"
   lane :internal do
-    gradle(task: 'clean')
-    gradle(task: 'assemble', build_type: 'Release')
+    upload_internal(validate_only: false)
+  end
+
+  private_lane :upload_internal do |options|
+    UI.user_error!("No Google Play key at #{PLAY_KEY}. See docs/play-store-return.md") unless File.exist?(PLAY_KEY)
+    signed = bundle(version_code: next_version_code)
     upload_to_play_store(
-      track: 'internal',
-      skip_upload_screenshots: true,
+      track: "internal",
+      aab: signed,
+      validate_only: options[:validate_only],
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
       skip_upload_images: true,
-      skip_upload_metadata: true
-      )
+      skip_upload_screenshots: true
+    )
   end
 
   lane :screenshotPhone do
