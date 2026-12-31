@@ -45,7 +45,8 @@ See [how Google uses information from apps](https://policies.google.com/technolo
 
 You can turn both on or off at any time in the app's settings, under "Usage Statistics and Crash Reports".
 In the European Economic Area, the UK and Switzerland they stay off unless you agree in the message the app shows,
-or turn them on yourself.
+or turn them on yourself. In some other countries, such as Brazil, China and South Korea, they stay off until you
+turn them on.
 
 ## Usage statistics (Google Analytics for Firebase)
 

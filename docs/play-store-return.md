@@ -25,7 +25,7 @@ The code in this version is ready to be built for Google Play. The steps below s
    Without them the release shows Google's test ads and earns nothing. Never commit the real IDs.
 7. **Consent message for Europe.** The app can show one, but it has to be created and published in AdMob under
    "Privacy & messaging". Google requires a certified consent message for personalized ads in the EEA, the UK
-   and Switzerland.
+   and Switzerland. Until it is published, the app shows no ads and sends no statistics there.
 8. **Analytics and crash reports.** Turn on Google Analytics for the Firebase project first (Project settings,
    Integrations). Then download `google-services.json` from Firebase and put it in `app/`.
    It is private to you and is ignored by git. Without it the app works but sends no analytics or crash reports.

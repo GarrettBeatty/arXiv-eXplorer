@@ -42,7 +42,7 @@ public final class Statistics {
         if (preferences.contains(KEY_CHOICE)) return preferences.getBoolean(KEY_CHOICE, false);
 
         int status = UserMessagingPlatform.getConsentInformation(context).getConsentStatus();
-        if (status == ConsentStatus.NOT_REQUIRED) return true;
+        if (status == ConsentStatus.NOT_REQUIRED) return !ConsentRegion.statisticsNeedConsent();
         return status == ConsentStatus.OBTAINED
                 && coversStatistics(preferences.getString("IABTCF_PurposeConsents", ""));
     }

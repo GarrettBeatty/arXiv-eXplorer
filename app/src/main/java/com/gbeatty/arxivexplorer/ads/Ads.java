@@ -6,9 +6,11 @@ import android.content.Context;
 import androidx.preference.PreferenceManager;
 
 import com.gbeatty.arxivexplorer.R;
+import com.gbeatty.arxivexplorer.privacy.ConsentRegion;
 import com.gbeatty.arxivexplorer.privacy.Statistics;
 import com.google.android.gms.ads.MobileAds;
 import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentInformation.ConsentStatus;
 import com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.UserMessagingPlatform;
@@ -92,6 +94,7 @@ public final class Ads {
 
     private static void startIfAllowed(Context context, ConsentInformation consent) {
         if (ready || !consent.canRequestAds()) return;
+        if (consent.getConsentStatus() != ConsentStatus.OBTAINED && ConsentRegion.adsNeedConsent()) return;
         ready = true;
         new Thread(() -> MobileAds.initialize(context)).start();
         for (Runnable action : new ArrayList<>(waiting)) action.run();
