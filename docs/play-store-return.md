@@ -10,7 +10,7 @@ The code in this version is ready to be built for Google Play. The steps below s
 2. **Version number.** This version is 4.2.0, number 50. The last known release was number 49.
    If Play Console already has an upload numbered 50 or higher, raise `versionCode` in `app/build.gradle`.
 3. **Privacy policy.** The text is in `privacy.md`. Once this branch is merged and the project website works, it is
-   served at `/privacy/`. Use that link in the Data safety form and for the AdMob consent message, which cannot be
+   served at `https://arxiv.beatty.codes/privacy/`. Use that link in the Data safety form and for the AdMob consent message, which cannot be
    saved without it. Google's rules may also ask for a link inside the app, which does not exist yet.
 4. **Data safety form.** Draft answers are below.
 5. **Other forms in Play Console.** Expect to be asked about ads (yes, the app has them), the advertising ID
