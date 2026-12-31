@@ -6,17 +6,10 @@ public interface PapersView {
 
     void goToPaperDetails(Paper paper, String tag);
 
-    void showNoPapersMessage();
-
+    /**
+     * Redraws the list from the presenter's current state.
+     */
     void notifyAdapter();
-
-    void showPaginateLoading(boolean isPaginateLoading);
-
-    void showPaginateError(boolean isPaginateError);
-
-    void setPaginateNoMoreData(boolean isNoMoreItems);
-
-    void showRecyclerView();
 
     void setRefreshing(boolean b);
 

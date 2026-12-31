@@ -20,12 +20,6 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
--dontwarn okhttp3.**
--dontwarn okio.**
--dontwarn javax.annotation.**
--dontwarn org.conscrypt.**
-# A resource is loaded with a relative path so the package of this class must be preserved.
--keepnames class okhttp3.internal.publicsuffix.PublicSuffixDatabase
 
 -keepnames class * implements java.io.Serializable
 -keepclassmembers class * implements java.io.Serializable {
@@ -38,10 +32,8 @@
     java.lang.Object readResolve();
 }
 
- #skip every public class that extends com.orm.SugarRecord
- #and their public/protected members
--keep class com.gbeatty.arxiv.models.Paper { *; }
--keep class com.orm.** { *; }
+# Readable crash reports.
+-keepattributes SourceFile,LineNumberTable
 
 -assumenosideeffects class android.util.Log {
     public static boolean isLoggable(java.lang.String, int);

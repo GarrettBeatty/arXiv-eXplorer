@@ -1,11 +1,11 @@
 package com.gbeatty.arxivexplorer.paper.details;
 
 import com.gbeatty.arxivexplorer.helpers.Helper;
+import com.gbeatty.arxivexplorer.helpers.PaperFiles;
 import com.gbeatty.arxivexplorer.models.Paper;
+import com.gbeatty.arxivexplorer.models.PaperStore;
 import com.gbeatty.arxivexplorer.paper.base.PapersPresenterBase;
 import com.gbeatty.arxivexplorer.settings.SharedPreferencesView;
-
-import java.io.File;
 
 public class PaperDetailsPresenter extends PapersPresenterBase {
 
@@ -18,7 +18,6 @@ public class PaperDetailsPresenter extends PapersPresenterBase {
         this.paper = paper;
     }
 
-
     void initializeMainContent() {
         view.setTitle(paper.getTitle());
         view.setAuthors(paper.getAuthor());
@@ -27,68 +26,50 @@ public class PaperDetailsPresenter extends PapersPresenterBase {
         view.setPublishedDate("Submitted: " + Helper.convertDateToLocale(paper.getPublishedDate()));
         view.setPaperCategories(paper.getCategories());
 
-        view.hideSummary();
-        view.hideLatexSummary();
-
-//        view.hideTitle();
-        view.hideLatexTitle();
-
         if (getSharedPreferenceView().isRenderLatex()) {
+            view.hideSummary();
             view.showLatexSummary();
-            view.showLatexTitle();
-            view.setLatexSummary(paper.getSummary());
-            view.setLatexTitle(paper.getTitle());
+            view.setLatexSummary(Helper.separateFormulas(paper.getSummary()));
         } else {
+            view.hideLatexSummary();
             view.showSummary();
-            view.showTitle();
-            view.setSummary(paper.getSummary());
-//            view.setTitle(paper.getTitle());
+            view.setSummary(Helper.toPlainText(paper.getSummary()));
         }
-
     }
 
-    void updateFavoritedMenuItem() {
+    void updateMenuItems() {
         if (isPaperFavorited(paper.getPaperID())) {
             view.setFavoritedIcon();
         } else {
             view.setNotFavoritedIcon();
         }
-    }
 
-    void updateDownloadedMenuItem() {
         if (isPaperDownloaded(paper.getPaperID())) {
             view.setDownloadedIcon();
+            view.showDeletePaperIcon();
         } else {
             view.setNotDownloadedIcon();
-        }
-    }
-
-    public void navigationFavoritePaperClicked() {
-        toggleFavoritePaper(paper);
-        updateFavoritedMenuItem();
-    }
-
-    public void updateDeletePaperMenuItem() {
-        if(isPaperDownloaded(paper.getPaperID())){
-            view.showDeletePaperIcon();
-        }else{
             view.hideDeletePaperIcon();
         }
     }
 
-    public void navigationDeletePaperClicked() {
-        File papersPath = new File(view.getFilesDir(), "papers");
-        File file = new File(papersPath, paper.getPaperID());
-        Helper.deleteFilesDir(file);
+    void navigationFavoritePaperClicked() {
+        toggleFavoritePaper(paper);
+        updateMenuItems();
+    }
+
+    void navigationDeletePaperClicked() {
+        PaperFiles.delete(view.getFilesDir(), paper.getPaperID());
+        PaperStore.get().setDownloaded(paper, false);
+        updateMenuItems();
         view.showDeleteSuccessfulToast();
     }
 
-    public void navigationDownloadPaperClicked() {
-        viewFile(paper, view);
-        updateDownloadedMenuItem();
+    void navigationDownloadPaperClicked() {
+        viewFile(paper, view, this::updateMenuItems);
     }
 
-    public void navigationSharePaperClicked() {
+    void navigationSharePaperClicked() {
         view.sharePaperURL(paper.getPaperURL());
     }
 }

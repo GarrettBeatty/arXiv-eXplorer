@@ -18,4 +18,8 @@
     <color name="toolbarLight">#3F51B5</color>
     <color name="toolbarDark">#212121</color>
     <color name="nightBackground">#303030</color>
+    <color name="toolbarBackground">@color/toolbarDark</color>
+    <color name="bottomBarBackground">@color/toolbarDark</color>
+    <color name="bottomBarSelected">@color/tabDark</color>
+    <color name="bottomBarUnselected">#B3FFFFFF</color>
 </resources>

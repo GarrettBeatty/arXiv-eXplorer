@@ -8,9 +8,6 @@ import android.widget.TextView;
 
 import com.gbeatty.arxivexplorer.R;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-
 public class CategoriesListAdapter extends RecyclerView.Adapter<CategoriesListAdapter.CategoryViewHolder> {
 
     private final CategoriesPresenter presenter;
@@ -43,12 +40,11 @@ public class CategoriesListAdapter extends RecyclerView.Adapter<CategoriesListAd
 
     public class CategoryViewHolder extends RecyclerView.ViewHolder implements CategoryRowView {
 
-        @BindView(R.id.category_name)
-        TextView categoryName;
+        private final TextView categoryName;
 
         CategoryViewHolder(View itemView) {
             super(itemView);
-            ButterKnife.bind(this, itemView);
+            categoryName = itemView.findViewById(R.id.category_name);
             itemView.setOnClickListener(view -> presenter.categoryClicked(getLayoutPosition()));
         }
 

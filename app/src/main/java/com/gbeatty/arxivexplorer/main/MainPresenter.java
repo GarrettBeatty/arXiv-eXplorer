@@ -1,12 +1,10 @@
 package com.gbeatty.arxivexplorer.main;
 
+import com.gbeatty.arxivexplorer.R;
 import com.gbeatty.arxivexplorer.arxivdata.Categories;
 import com.gbeatty.arxivexplorer.base.BasePresenter;
 import com.gbeatty.arxivexplorer.helpers.Tags;
-import com.gbeatty.arxivexplorer.network.ArxivAPI;
 import com.gbeatty.arxivexplorer.settings.SharedPreferencesView;
-
-import okhttp3.Call;
 
 class MainPresenter extends BasePresenter {
 
@@ -17,44 +15,24 @@ class MainPresenter extends BasePresenter {
         this.view = view;
     }
 
-    boolean onNavigationItemSelected(int id) {
+    /**
+     * Opens a tab, or refreshes its list if it is already showing.
+     */
+    void onNavigationItemSelected(int id) {
+        String current = view.getCurrentFragment().getTag();
 
-        if (view.getCurrentFragment().getTag() == null) return false;
-
-        switch (id) {
-
-            case 0:
-                if (view.getCurrentFragment().getTag().equals(Tags.DASHBOARD_FRAGMENT_TAG)){
-                    view.refreshPaperList();
-                    return false;
-                }
-                switchToDashboardFragment();
-                return true;
-
-            case 1:
-                if (view.getCurrentFragment().getTag().equals(Tags.FAVORITES_FRAGMENT_TAG)){
-                    view.refreshPaperList();
-                    return false;
-                }
-                switchToFavoritesFragment();
-                return true;
-
-            case 2:
-                if (view.getCurrentFragment().getTag().equals(Tags.DOWNLOADED_FRAGMENT_TAG)){
-                    view.refreshPaperList();
-                    return false;
-                }
-                switchToDownloadedFragment();
-                return true;
-
-            case 3:
-                if (view.getCurrentFragment().getTag().equals(Tags.MAIN_CATEGORIES_TAG)){
-                    return false;
-                }
-                switchToCategoriesFragment();
-                return true;
+        if (id == R.id.navigation_dashboard) {
+            if (Tags.DASHBOARD_FRAGMENT_TAG.equals(current)) view.refreshPaperList();
+            else switchToDashboardFragment();
+        } else if (id == R.id.navigation_favorites) {
+            if (Tags.FAVORITES_FRAGMENT_TAG.equals(current)) view.refreshPaperList();
+            else switchToFavoritesFragment();
+        } else if (id == R.id.navigation_downloaded) {
+            if (Tags.DOWNLOADED_FRAGMENT_TAG.equals(current)) view.refreshPaperList();
+            else switchToDownloadedFragment();
+        } else if (id == R.id.navigation_browse) {
+            if (!Tags.MAIN_CATEGORIES_TAG.equals(current)) switchToCategoriesFragment();
         }
-        return false;
     }
 
     private void switchToDownloadedFragment() {
@@ -73,15 +51,6 @@ class MainPresenter extends BasePresenter {
         view.switchToDashboardFragment(Tags.DASHBOARD_FRAGMENT_TAG);
     }
 
-    public void cancelHttpCalls() {
-        for (Call call : ArxivAPI.getClient().dispatcher().queuedCalls()) {
-            call.cancel();
-        }
-        for (Call call : ArxivAPI.getClient().dispatcher().runningCalls()) {
-            call.cancel();
-        }
-    }
-
     public void onQueryTextSubmit(String searchQuery) {
         view.switchToSearchFragment(searchQuery, Tags.SEARCH_RESULTS_TAG);
     }
@@ -96,5 +65,9 @@ class MainPresenter extends BasePresenter {
 
     public void navigationDonateClicked() {
         view.goToDonate();
+    }
+
+    public void navigationFeedbackClicked() {
+        view.goToFeedback();
     }
 }

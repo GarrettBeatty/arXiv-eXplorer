@@ -3,6 +3,7 @@ package com.gbeatty.arxivexplorer.paper.list;
 import com.gbeatty.arxivexplorer.helpers.Helper;
 import com.gbeatty.arxivexplorer.helpers.Tags;
 import com.gbeatty.arxivexplorer.models.Paper;
+import com.gbeatty.arxivexplorer.models.PaperStore;
 import com.gbeatty.arxivexplorer.network.ArxivAPI;
 import com.gbeatty.arxivexplorer.network.Parser;
 import com.gbeatty.arxivexplorer.paper.base.PapersPresenterBase;
@@ -12,41 +13,71 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
 import java.text.ParseException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.Objects;
 
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import ru.alexbykov.nopaginate.callback.OnLoadMoreListener;
 
-public abstract class PapersPresenter extends PapersPresenterBase implements OnLoadMoreListener {
+/**
+ * Holds the papers of one list. Its state is only touched on the main thread.
+ */
+public abstract class PapersPresenter extends PapersPresenterBase {
+
+    /**
+     * What the row below the last paper shows.
+     */
+    enum Paging {IDLE, LOADING, ERROR, END}
 
     private final PapersView view;
-    private List<Paper> papers;
-    private List<String> dates;
+    private List<Paper> papers = new ArrayList<>();
+    private List<ListRow> rows = new ArrayList<>();
+    private boolean loaded = false;
+    private boolean loading = false;
+    private boolean failed = false;
+    private Paging paging = Paging.END;
     private String query;
     private int start;
+    private int pageSize;
+    /**
+     * Goes up with every reload, so late answers to an older request are ignored.
+     */
+    private int request;
 
     protected PapersPresenter(PapersView view, SharedPreferencesView sharedPreferencesView) {
         super(sharedPreferencesView);
         this.view = view;
-        dates = new CopyOnWriteArrayList<>();
-        start = 0;
     }
 
-    public void onBindHeaderViewAtPosition(int section, HeaderView view) {
-        view.setHeaderDate(Helper.convertDateToLocale(dates.get(section)));
+    /**
+     * Loads the first page.
+     */
+    public abstract void getPapers();
+
+    List<ListRow> getRows() {
+        return rows;
     }
 
-    void onBindPaperRowViewAtPosition(int section, int absolutePosition, PaperRowView paperRowView) {
+    Paging getPaging() {
+        return paging;
+    }
 
-        int position = absolutePosition - (section + 1);
+    boolean isLoading() {
+        return loading;
+    }
 
-        if (position < 0 || position >= papers.size()) return;
+    boolean isEmpty() {
+        return loaded && papers.isEmpty();
+    }
 
-        final Paper paper = papers.get(position);
+    boolean isFailed() {
+        return failed && papers.isEmpty();
+    }
+
+    void onBindPaperRowView(Paper paper, PaperRowView paperRowView) {
         paperRowView.setAuthors(paper.getAuthor());
         paperRowView.setPaperCategories(paper.getCategories());
         paperRowView.setPaperID("ID: " + paper.getPaperID());
@@ -69,55 +100,34 @@ public abstract class PapersPresenter extends PapersPresenterBase implements OnL
             paperRowView.setBackgroundColorNotRead();
         }
 
-        paperRowView.hideLatexTitle();
-
         paperRowView.hideSummary();
         paperRowView.hideLatexSummary();
 
         if (getSharedPreferenceView().isShowAbstract()) {
-
             if (getSharedPreferenceView().isRenderLatex()) {
                 paperRowView.showLatexSummary();
-                paperRowView.showLatexTitle();
-                paperRowView.setLatexSummary(paper.getSummary());
-                paperRowView.setLatexTitle(paper.getTitle());
+                paperRowView.setLatexSummary(Helper.separateFormulas(paper.getSummary()));
             } else {
                 paperRowView.showSummary();
-                paperRowView.showTitle();
-                paperRowView.setSummary(paper.getSummary());
-//                paperRowView.setTitle(paper.getTitle());
+                paperRowView.setSummary(Helper.toPlainText(paper.getSummary()));
             }
         }
         updateIcons(paper, paperRowView);
     }
 
-    void paperClicked(int absolutePosition, int section) {
-        int position = absolutePosition - (section + 1);
-        Paper paper = papers.get(position);
-        readPaper(paper);
+    void paperClicked(Paper paper) {
+        PaperStore.get().setRead(paper);
         view.goToPaperDetails(paper, paper.getPaperID());
     }
 
-    private void readPaper(Paper paper) {
-        savePaperIfDoesntExist(paper);
-        List<Paper> ps = Paper.find(Paper.class, "paper_id = ?", paper.getPaperID());
-        ps.get(0).setRead(true);
-        ps.get(0).save();
-    }
-
-    void favoriteButtonClicked(int absolutePosition, int section, PaperRowView paperRowView) {
-        int position = absolutePosition - (section + 1);
-        Paper paper = papers.get(position);
+    void favoriteButtonClicked(Paper paper, PaperRowView paperRowView) {
         toggleFavoritePaper(paper);
         updateIcons(paper, paperRowView);
     }
 
-    void downloadButtonClicked(int absolutePosition, int section, PaperRowView paperRowView) {
-        int position = absolutePosition - (section + 1);
-        Paper paper = papers.get(position);
-        viewFile(paper, paperRowView);
-        updateIcons(paper, paperRowView);
-
+    void downloadButtonClicked(Paper paper, PaperRowView paperRowView) {
+        // The row may show another paper by the time a download ends, so redraw the list.
+        viewFile(paper, paperRowView, view::notifyAdapter);
     }
 
     private void updateIcons(Paper paper, PaperRowView paperRowView) {
@@ -128,152 +138,163 @@ public abstract class PapersPresenter extends PapersPresenterBase implements OnL
         else paperRowView.setNotDownloadedIcon();
     }
 
-
-    int getPapersRowsCount(int sectionIndex) {
-
-        if (papers == null || dates == null || sectionIndex > dates.size()) return 0;
-        if (isRelevanceDate() || view.getTag() == null || view.getTag().equals(Tags.FAVORITES_FRAGMENT_TAG)
-                || view.getTag().equals(Tags.DOWNLOADED_FRAGMENT_TAG) || view.getTag().equals(Tags.SEARCH_RESULTS_TAG))
-            return papers.size();
-
-        String date = dates.get(sectionIndex);
-        int count = 0;
-
-        for (Paper paper : papers) {
-
-            if (!getSharedPreferenceView().isLastUpdatedDate()) {
-                if (paper.getPublishedDate().equals(date)) count++;
-            } else {
-                if (paper.getUpdatedDate().equals(date)) count++;
-            }
-        }
-
-        return count;
+    /**
+     * Called when the end of the list comes near.
+     */
+    void onLoadMore() {
+        if (query == null || loading || paging != Paging.IDLE) return;
+        loadNextPage();
     }
 
-    @Override
-    public void onLoadMore() {
-        if (query == null) return;
+    void onRetryClicked() {
+        if (paging == Paging.ERROR) loadNextPage();
+    }
 
-        view.showPaginateError(false);
-        view.showPaginateLoading(true);
-
-        start = start + getSharedPreferenceView().getMaxResult();
-        ArxivAPI.paginateQuery(query, start, new Callback() {
+    private void loadNextPage() {
+        setPaging(Paging.LOADING);
+        int nextStart = start + pageSize;
+        ArxivAPI.paginateQuery(query, nextStart, new PapersCallback(request) {
             @Override
-            public void onFailure(Call call, IOException e) {
-                view.showPaginateLoading(false);
-                view.showPaginateError(true);
+            void onPapers(List<Paper> page, String url) {
+                start = nextStart;
+                papers.addAll(page);
+                updateRows();
+                setPaging(page.size() < pageSize ? Paging.END : Paging.IDLE);
             }
 
             @Override
-            public void onResponse(Call call, Response response) throws IOException {
-                try (ResponseBody responseBody = response.body()) {
-                    if (!response.isSuccessful())
-                        throw new IOException("Unexpected code " + response);
-                    List<Paper> p = Parser.parse(responseBody.byteStream());
-                    responseBody.close();
-
-                    if (p.size() > 0) {
-                        addToPapers(p);
-                        view.showPaginateLoading(false);
-                    }
-
-
-                    if (p.size() < getSharedPreferenceView().getMaxResult()) {
-                        view.setPaginateNoMoreData(true);
-                    }
-
-                } catch (XmlPullParserException | ParseException e) {
-                    view.showPaginateLoading(false);
-                    view.showPaginateError(true);
-                }
+            void onError() {
+                setPaging(Paging.ERROR);
             }
         });
-
     }
 
-    private void addToPapers(List<Paper> papers) {
-        this.papers.addAll(papers);
-        updateDates();
+    private void setPaging(Paging paging) {
+        this.paging = paging;
         view.notifyAdapter();
     }
 
+    /**
+     * Starts a first-page request; the returned callback fills the list with its answer.
+     */
+    protected Callback startLoading() {
+        request++;
+        int size = getSharedPreferenceView().getMaxResult();
+        loading = true;
+        failed = false;
+        view.setRefreshing(true);
+        view.notifyAdapter();
+
+        return new PapersCallback(request) {
+            @Override
+            void onPapers(List<Paper> page, String url) {
+                query = url;
+                start = 0;
+                pageSize = size;
+                paging = page.size() < size ? Paging.END : Paging.IDLE;
+                updatePapers(page);
+            }
+
+            @Override
+            void onError() {
+                loading = false;
+                failed = true;
+                view.setRefreshing(false);
+                // A list that already shows papers stays; an empty one explains itself.
+                if (papers.isEmpty()) view.notifyAdapter();
+                else view.showError();
+            }
+        };
+    }
+
     protected void updatePapers(List<Paper> papers) {
-        this.papers = papers;
-        if (papers.isEmpty()) {
-            view.showNoPapersMessage();
-        } else
-            view.showRecyclerView();
-        updateDates();
+        this.papers = new ArrayList<>(papers);
+        loaded = true;
+        loading = false;
+        updateRows();
         view.setRefreshing(false);
         view.notifyAdapter();
     }
 
-    private void updateDates() {
+    private void updateRows() {
+        List<ListRow> rows = new ArrayList<>();
+        String tag = view.getTag();
 
-        dates = new CopyOnWriteArrayList<>();
-
-        if (view == null || view.getTag() == null) return;
-
-        if (view.getTag().equals(Tags.FAVORITES_FRAGMENT_TAG) || view.getTag().equals(Tags.DOWNLOADED_FRAGMENT_TAG)) {
-            dates.add("Recently Added");
+        if (papers.isEmpty()) {
+            this.rows = rows;
             return;
         }
 
-        if (isRelevanceDate() || view.getTag().equals(Tags.SEARCH_RESULTS_TAG)) {
-            dates.add("Relevance");
-            return;
-        }
-        for (Paper paper : papers) {
-            if (getSharedPreferenceView().isLastUpdatedDate()) {
-                if (!dates.contains(paper.getUpdatedDate())) {
-                    dates.add(paper.getUpdatedDate());
+        if (Tags.FAVORITES_FRAGMENT_TAG.equals(tag) || Tags.DOWNLOADED_FRAGMENT_TAG.equals(tag)) {
+            rows.add(ListRow.header("Recently Added"));
+            for (Paper paper : papers) rows.add(ListRow.paper(paper));
+        } else if (Tags.SEARCH_RESULTS_TAG.equals(tag) || getSharedPreferenceView().isRelevanceDate()) {
+            rows.add(ListRow.header("Relevance"));
+            for (Paper paper : papers) rows.add(ListRow.paper(paper));
+        } else {
+            boolean byUpdate = getSharedPreferenceView().isLastUpdatedDate();
+            String lastDate = null;
+            for (Paper paper : papers) {
+                String date = byUpdate ? paper.getUpdatedDate() : paper.getPublishedDate();
+                if (rows.isEmpty() || !Objects.equals(date, lastDate)) {
+                    rows.add(ListRow.header(Helper.convertDateToLocale(date)));
+                    lastDate = date;
                 }
-            } else {
-                if (!dates.contains(paper.getPublishedDate())) {
-                    dates.add(paper.getPublishedDate());
-                }
+                rows.add(ListRow.paper(paper));
             }
         }
+        this.rows = rows;
     }
 
     protected PapersView getView() {
         return view;
     }
 
-    public abstract void getPapers();
-
-    protected void setQuery(String query) {
-        this.query = query;
-    }
-
     public void onRefresh() {
-        start = 0;
         getPapers();
     }
 
-
-    public int getSectionCount() {
-        if (dates == null) return 0;
-        return dates.size();
-    }
-
-    public boolean isRelevanceDate() {
-        return getSharedPreferenceView().isRelevanceDate();
-    }
-
-    public void errorLoading() {
-        getView().setRefreshing(false);
-        getView().showError();
-        getView().showPaginateLoading(false);
-    }
-
     public void navigationRefreshClicked() {
-        view.setRefreshing(true);
         onRefresh();
         view.scrollToTop();
     }
 
+    /**
+     * Reads arXiv's answer in the background and reports it on the main thread.
+     */
+    private abstract class PapersCallback implements Callback {
 
+        private final int forRequest;
+
+        PapersCallback(int forRequest) {
+            this.forRequest = forRequest;
+        }
+
+        abstract void onPapers(List<Paper> page, String url);
+
+        abstract void onError();
+
+        @Override
+        public void onFailure(Call call, IOException e) {
+            finish(this::onError);
+        }
+
+        @Override
+        public void onResponse(Call call, Response response) {
+            try (ResponseBody body = response.body()) {
+                if (!response.isSuccessful()) throw new IOException("Unexpected code " + response);
+                List<Paper> page = Parser.parse(body.byteStream());
+                String url = response.request().url().toString();
+                finish(() -> onPapers(page, url));
+            } catch (IOException | XmlPullParserException | ParseException e) {
+                finish(this::onError);
+            }
+        }
+
+        private void finish(Runnable result) {
+            runOnMainThread(() -> {
+                if (forRequest == request) result.run();
+            });
+        }
+    }
 }

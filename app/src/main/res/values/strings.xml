@@ -64,10 +64,36 @@
     <string name="dashboard_preferences_key">dashboard_preferences</string>
     <string name="dashboard_preferences">Dashboard Preferences</string>
     <string name="error_loading">Error Loading Papers</string>
-    <string name="donate">Donate!</string>
     <string name="read_key">read</string>
     <string name="ad_key">ads</string>
     <string name="pref_title_read">Read Indicator</string>
     <string name="pref_title_ads">Enable Ads</string>
+    <string name="pref_title_ad_privacy">Privacy Choices</string>
+    <string name="pref_title_statistics">Usage Statistics and Crash Reports</string>
+    <string name="pref_summary_statistics">Helps to find problems and improve the app</string>
+    <string name="pref_title_privacy_policy">Privacy Policy</string>
+    <string name="privacy_policy_url" translatable="false">https://arxiv.beatty.codes/privacy/</string>
+    <string name="search_hint">Search for papers</string>
+    <string name="send_feedback">Send Feedback</string>
+    <string name="no_email_client">There are no email clients installed.</string>
+    <string name="no_browser">No browser found</string>
+    <string name="donate">Donate!</string>
+    <string name="donate_title">Donate</string>
+    <string name="donate_message">Consider donating to support the developer.</string>
+    <string name="donate_yes">Yes, Donate</string>
+    <string name="donate_not_now">Not now</string>
+    <string name="donate_never">Do not ask again</string>
+    <string name="donate_choose">Choose an amount</string>
+    <string name="donate_unavailable">Donations are not available right now</string>
+    <string name="donate_failed">The donation did not go through. You were not charged.</string>
+    <string name="donate_pending">Your payment is still being processed</string>
+    <string name="donate_thanks">Thank you for your donation!</string>
+    <string name="error_loading_retry">Couldn\'t load papers. arXiv may be busy, or you may be offline.\n\nTap to try again.</string>
+    <string name="retry">Couldn\'t load more papers. Tap to try again.</string>
+    <string name="downloading">Downloading…</string>
+    <string name="downloading_pdf">Downloading PDF</string>
+    <string name="error_downloading">Error Downloading Paper</string>
+    <string name="open_with">Open With</string>
+    <string name="no_pdf_viewer">No PDF viewer found</string>
 
 </resources>
