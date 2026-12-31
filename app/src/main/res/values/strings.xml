@@ -64,10 +64,20 @@
     <string name="dashboard_preferences_key">dashboard_preferences</string>
     <string name="dashboard_preferences">Dashboard Preferences</string>
     <string name="error_loading">Error Loading Papers</string>
-    <string name="donate">Donate!</string>
     <string name="read_key">read</string>
     <string name="ad_key">ads</string>
     <string name="pref_title_read">Read Indicator</string>
     <string name="pref_title_ads">Enable Ads</string>
+    <string name="pref_title_ad_privacy">Ad Privacy Choices</string>
+    <string name="search_hint">Search for papers</string>
+    <string name="send_feedback">Send Feedback</string>
+    <string name="no_email_client">There are no email clients installed.</string>
+    <string name="no_browser">No browser found</string>
+    <string name="retry">Couldn\'t load more papers. Tap to try again.</string>
+    <string name="downloading">Downloading…</string>
+    <string name="downloading_pdf">Downloading PDF</string>
+    <string name="error_downloading">Error Downloading Paper</string>
+    <string name="open_with">Open With</string>
+    <string name="no_pdf_viewer">No PDF viewer found</string>
 
 </resources>

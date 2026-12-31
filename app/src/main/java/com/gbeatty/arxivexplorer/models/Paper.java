@@ -1,29 +1,23 @@
 package com.gbeatty.arxivexplorer.models;
 
-import com.orm.SugarRecord;
-
 import java.io.Serializable;
 
+/**
+ * One arXiv paper. Whether it is a favorite, downloaded or read is kept in {@link PaperStore}.
+ */
+public class Paper implements Serializable {
 
-public class Paper extends SugarRecord<Paper> implements Serializable {
+    private static final long serialVersionUID = 1L;
 
-    private String title;
-    private String summary;
-    private String updatedDate;
-    private String publishedDate;
-    private String paperID;
-    private String pdfURL;
-    private String author;
-    private boolean downloaded;
-    private boolean favorited;
-    private boolean read;
-    private String categories;
-    private String paperURL;
-
-
-    public Paper() {
-
-    }
+    private final String title;
+    private final String summary;
+    private final String updatedDate;
+    private final String publishedDate;
+    private final String paperID;
+    private final String pdfURL;
+    private final String author;
+    private final String categories;
+    private final String paperURL;
 
     public Paper(String title,
                  String author,
@@ -43,17 +37,10 @@ public class Paper extends SugarRecord<Paper> implements Serializable {
         this.pdfURL = pdfURL;
         this.categories = categories;
         this.paperURL = paperURL;
-        this.downloaded = false;
-        this.favorited = false;
-        this.read = false;
     }
 
     public String getTitle() {
         return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
     }
 
     public String getPublishedDate() {
@@ -79,16 +66,6 @@ public class Paper extends SugarRecord<Paper> implements Serializable {
     public String getUpdatedDate() {
         return updatedDate;
     }
-
-    public void setDownloaded(boolean downloaded) {
-        this.downloaded = downloaded;
-    }
-
-    public void setFavorited(boolean favorited) {
-        this.favorited = favorited;
-    }
-
-    public void setRead(boolean read){this.read = read;}
 
     public String getCategories() {
         return categories;

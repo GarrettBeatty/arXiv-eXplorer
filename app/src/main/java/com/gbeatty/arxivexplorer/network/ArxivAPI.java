@@ -7,7 +7,7 @@ import okhttp3.Request;
 
 public class ArxivAPI {
 
-    private static final String baseURL = "http://export.arxiv.org/api/";
+    private static final String baseURL = "https://export.arxiv.org/api/";
     private static final String querySegment = "query";
     private static OkHttpClient client;
 
@@ -124,15 +124,16 @@ public class ArxivAPI {
 
     public static void downloadFileFromURL(String url, Callback call) {
 
+        // arXiv's own answers and papers saved by older versions contain http links.
         Request request = new Request.Builder()
-                .url(url)
+                .url(url.replaceFirst("^http://", "https://"))
                 .build();
         getClient().newCall(request).enqueue(call);
     }
 
     public static void paginateQuery(String query, int start, Callback call) {
         HttpUrl.Builder urlBuilder = HttpUrl.parse(query).newBuilder();
-        urlBuilder.addQueryParameter("start", String.valueOf(start));
+        urlBuilder.setQueryParameter("start", String.valueOf(start));
         String url = urlBuilder.build().toString();
 
         Request request = new Request.Builder()

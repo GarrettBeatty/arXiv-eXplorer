@@ -14,14 +14,9 @@ import com.gbeatty.arxivexplorer.base.BaseFragment;
 import com.gbeatty.arxivexplorer.browse.BrowseFragment;
 import com.gbeatty.arxivexplorer.models.Category;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-
 public class CategoriesFragment extends BaseFragment implements CategoriesView {
 
     private static final String CAT_KEY = "catkey";
-    @BindView(R.id.category_recycler_view)
-    RecyclerView categoryRecyclerView;
     private CategoriesPresenter presenter;
     private Category[] categories;
 
@@ -54,7 +49,7 @@ public class CategoriesFragment extends BaseFragment implements CategoriesView {
 
         View rootView = inflater.inflate(R.layout.fragment_categories, container, false);
 
-        ButterKnife.bind(this, rootView);
+        RecyclerView categoryRecyclerView = rootView.findViewById(R.id.category_recycler_view);
 
         LinearLayoutManager linearLayoutManager = new LinearLayoutManager(getActivity());
         categoryRecyclerView.setLayoutManager(linearLayoutManager);

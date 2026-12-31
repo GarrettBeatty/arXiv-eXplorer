@@ -4,8 +4,4 @@ interface SettingsView {
     void deleteDownloadedPapers();
 
     void goToDashboardPreferences();
-
-    void goToDarkMode();
-
-    void showLatexWarning();
 }

@@ -1,203 +1,161 @@
 package com.gbeatty.arxivexplorer.main;
 
-import android.app.AlertDialog;
-import android.app.UiModeManager;
-import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
+import android.net.Uri;
 import android.os.Bundle;
-import android.preference.PreferenceManager;
-import android.util.Log;
 import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
-import androidx.core.content.res.ResourcesCompat;
+import androidx.appcompat.widget.SearchView;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import androidx.preference.PreferenceManager;
 
-import com.aurelhubert.ahbottomnavigation.AHBottomNavigation;
-import com.aurelhubert.ahbottomnavigation.AHBottomNavigationAdapter;
-import com.codemybrainsout.ratingdialog.RatingDialog;
 import com.gbeatty.arxivexplorer.BuildConfig;
 import com.gbeatty.arxivexplorer.R;
+import com.gbeatty.arxivexplorer.ads.AdBanner;
+import com.gbeatty.arxivexplorer.ads.Ads;
 import com.gbeatty.arxivexplorer.base.BaseFragment;
+import com.gbeatty.arxivexplorer.base.EdgeToEdge;
 import com.gbeatty.arxivexplorer.category.CategoriesFragment;
 import com.gbeatty.arxivexplorer.dashboard.DashboardFragment;
 import com.gbeatty.arxivexplorer.downloaded.DownloadedFragment;
 import com.gbeatty.arxivexplorer.favorites.FavoritesFragment;
+import com.gbeatty.arxivexplorer.helpers.Tags;
 import com.gbeatty.arxivexplorer.models.Category;
 import com.gbeatty.arxivexplorer.paper.list.PapersFragment;
 import com.gbeatty.arxivexplorer.search.SearchFragment;
 import com.gbeatty.arxivexplorer.settings.SettingsActivity;
 import com.gbeatty.arxivexplorer.settings.SharedPreferencesView;
-import com.google.android.gms.ads.MobileAds;
-import com.miguelcatalan.materialsearchview.MaterialSearchView;
-
-import org.sufficientlysecure.donations.DonationsFragment;
-
-import butterknife.BindView;
-import butterknife.ButterKnife;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity implements MainView, BaseFragment.ActivityListener, SharedPreferencesView {
 
-    @BindView(R.id.navigation)
-    AHBottomNavigation bottomBarView;
-    @BindView(R.id.search_view)
-    MaterialSearchView searchView;
+    private static final String FEEDBACK_EMAIL = "garrettbdev@gmail.com";
+
+    private BottomNavigationView bottomBarView;
+    private AdBanner adBanner;
     private MainPresenter presenter;
     private SharedPreferences preferences;
-    private Toolbar myToolbar;
-
-    private static final String GOOGLE_PUBKEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA26PDdUKgq2kMQsOVxnJ0elEquDXue03TOCuJPyOHAbuArGH5+9XMWGXBkLOxJW3yKVQB7P7u2rFtOMyPMSObm8Ja8yHWT5o+fELttwPW+QDOtYspURcvf9QCJPHU0IyEwNWBJLfWqrLaqFlrdmJKnmsihcwsKot53jHGv+FxehGNrb00sBy9k5oau1DlqlrNMsCDzHdp0GZGXuJ5RF2x+vh3AXHVLmvNZes1LRgYRRppVLNcFwdiLTqqRFJ9+m3OTRRC18x7QfM8HY+d2mj4IcMhbeP/8IsUf2CxeGe+1Ot1N4UXQ/xrSx91W74HJDhWoQERpN+v/Ea8/zDxNlWrUwIDAQAB";
-    private static final String[] GOOGLE_CATALOG = new String[]{"donate_1",
-            "donate_2", "donate_3", "donate_5", "donate_8",
-            "donate_13"};
-
-    private static final String BITCOIN_ADDRESS = "1BmqSrEkvqBLZ1AGaaCJb73bzRkijKDgPN";
-
-    @Override
-    protected void onResume() {
-        preferences = getSharedPreferences();
-        super.onResume();
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
-        preferences = getSharedPreferences();
+        preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-
-        MobileAds.initialize(this, "ca-app-pub-3940256099942544~3347511713");
-
-        if (isDarkMode()) {
-            if (Build.VERSION.SDK_INT >= 23) {
-                UiModeManager uiManager = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
-                uiManager.setNightMode(UiModeManager.MODE_NIGHT_YES);
-            } else {
-                getDelegate().setLocalNightMode(
-                        AppCompatDelegate.MODE_NIGHT_YES);
-            }
-        } else {
-            if (Build.VERSION.SDK_INT >= 23) {
-                UiModeManager uiManager = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
-                uiManager.setNightMode(UiModeManager.MODE_NIGHT_NO);
-            } else {
-                getDelegate().setLocalNightMode(
-                        AppCompatDelegate.MODE_NIGHT_NO);
-            }
-
-        }
-
         setContentView(R.layout.activity_main);
-        ButterKnife.bind(this);
 
         presenter = new MainPresenter(this, this);
+        bottomBarView = findViewById(R.id.navigation);
+        EdgeToEdge.applyInsets(findViewById(R.id.root), bottomBarView);
+        setSupportActionBar(findViewById(R.id.toolbar));
 
-        MaterialSearchView searchView = findViewById(R.id.search_view);
-        searchView.setHint("Search for papers");
-        searchView.setBackIcon(ResourcesCompat.getDrawable(getResources(), R.drawable.ic_arrow_back_black_24dp, null));
-        searchView.setCloseIcon(ResourcesCompat.getDrawable(getResources(), R.drawable.ic_close_black_24dp, null));
-        searchView.setTextColor(ResourcesCompat.getColor(getResources(), R.color.white, null));
-        searchView.setHintTextColor(ResourcesCompat.getColor(getResources(), R.color.grey_500, null));
-
-        myToolbar = findViewById(R.id.toolbar);
-
-        setNighModeThemes();
-
-        setSupportActionBar(myToolbar);
-
-        AHBottomNavigationAdapter navigationAdapter = new AHBottomNavigationAdapter(this, R.menu.navigation);
-        navigationAdapter.setupWithBottomNavigation(bottomBarView);
-
-        bottomBarView.setOnTabSelectedListener((position, wasSelected) -> presenter.onNavigationItemSelected(position));
-        bottomBarView.setTranslucentNavigationEnabled(false);
-
-
-        if (savedInstanceState == null)
-            presenter.switchToDashboardFragment();
-
-
-        searchView.setOnQueryTextListener(new MaterialSearchView.OnQueryTextListener() {
-            @Override
-            public boolean onQueryTextSubmit(String query) {
-                presenter.onQueryTextSubmit(query);
-                return false;
-            }
-
-            @Override
-            public boolean onQueryTextChange(String newText) {
-                //Do some magic
-                return false;
-            }
+        bottomBarView.setOnItemSelectedListener(item -> {
+            presenter.onNavigationItemSelected(item.getItemId());
+            return true;
         });
+        bottomBarView.setOnItemReselectedListener(item -> presenter.onNavigationItemSelected(item.getItemId()));
 
-        goToRatingAuto();
-        donateDialog();
+        // Back can lead to a screen of another tab.
+        getSupportFragmentManager().addOnBackStackChangedListener(this::selectCurrentTab);
+
+        if (savedInstanceState == null) presenter.switchToDashboardFragment();
+
+        adBanner = new AdBanner(this, findViewById(R.id.ad_area), findViewById(R.id.ad_container));
     }
 
-    private void setNighModeThemes() {
-        if (isDarkMode()) {
-            bottomBarView.setDefaultBackgroundColor(ResourcesCompat.getColor(getResources(), R.color.toolbarDark, null));
-            bottomBarView.setAccentColor(ResourcesCompat.getColor(getResources(), R.color.tabDark, null));
-            searchView.setBackgroundColor(ResourcesCompat.getColor(getResources(), R.color.toolbarDark, null));
-            myToolbar.setBackgroundColor(ResourcesCompat.getColor(getResources(), R.color.toolbarDark, null));
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Here and not in onCreate, so the setting takes effect on return from the settings.
+        Ads.start(this);
+        adBanner.resume();
+    }
 
-            if (Build.VERSION.SDK_INT >= 21) {
-                getWindow().setNavigationBarColor(ContextCompat.getColor(this, R.color.toolbarDark)); // Navigation bar the soft bottom of some phones like nexus and some Samsung note series
-                getWindow().setStatusBarColor(ContextCompat.getColor(this, R.color.toolbarDark)); //status bar or the time bar at the top
-            }
-        } else {
-            bottomBarView.setDefaultBackgroundColor(ResourcesCompat.getColor(getResources(), R.color.white, null));
-            bottomBarView.setAccentColor(ResourcesCompat.getColor(getResources(), R.color.tabLight, null));
-            searchView.setBackgroundColor(ResourcesCompat.getColor(getResources(), R.color.primary, null));
-            myToolbar.setBackgroundColor(ResourcesCompat.getColor(getResources(), R.color.toolbarLight, null));
+    @Override
+    protected void onPause() {
+        adBanner.pause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        adBanner.destroy();
+        super.onDestroy();
+    }
+
+    private void selectCurrentTab() {
+        Fragment fragment = getCurrentFragment();
+        if (fragment == null || fragment.getTag() == null) return;
+        int id;
+        switch (fragment.getTag()) {
+            case Tags.DASHBOARD_FRAGMENT_TAG:
+                id = R.id.navigation_dashboard;
+                break;
+            case Tags.FAVORITES_FRAGMENT_TAG:
+                id = R.id.navigation_favorites;
+                break;
+            case Tags.DOWNLOADED_FRAGMENT_TAG:
+                id = R.id.navigation_downloaded;
+                break;
+            case Tags.MAIN_CATEGORIES_TAG:
+                id = R.id.navigation_browse;
+                break;
+            default:
+                return;
         }
-
+        bottomBarView.getMenu().findItem(id).setChecked(true);
     }
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        MenuInflater inflater = getMenuInflater();
-        inflater.inflate(R.menu.menu_main, menu);
+        getMenuInflater().inflate(R.menu.menu_main, menu);
 
-        MenuItem item = menu.findItem(R.id.menu_search);
-        searchView.setMenuItem(item);
+        MenuItem searchItem = menu.findItem(R.id.menu_search);
+        SearchView searchView = (SearchView) searchItem.getActionView();
+        searchView.setQueryHint(getString(R.string.search_hint));
+        searchView.setMaxWidth(Integer.MAX_VALUE);
+        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                searchItem.collapseActionView();
+                presenter.onQueryTextSubmit(query);
+                return true;
+            }
 
-        // return true so that the menu pop up is opened
+            @Override
+            public boolean onQueryTextChange(String newText) {
+                return false;
+            }
+        });
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-
-        switch (id) {
-            case R.id.menu_settings:
-                presenter.navigationSettingsClicked();
-                return true;
-            case R.id.menu_rating:
-                presenter.navigationRatingClicked();
-                return true;
-            case R.id.menu_donate:
-                presenter.navigationDonateClicked();
-                return true;
+        if (id == R.id.menu_settings) {
+            presenter.navigationSettingsClicked();
+            return true;
+        } else if (id == R.id.menu_rating) {
+            presenter.navigationRatingClicked();
+            return true;
+        } else if (id == R.id.menu_feedback) {
+            presenter.navigationFeedbackClicked();
+            return true;
         }
-        return false;
+        return super.onOptionsItemSelected(item);
     }
 
     @Override
     public void switchToCategoriesFragment(Category[] categories, String tag) {
         showFragment(R.id.content, CategoriesFragment.newInstance(categories), tag);
     }
-
 
     @Override
     public void switchToFavoritesFragment(String tag) {
@@ -206,14 +164,23 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
 
     @Override
     public void switchToDashboardFragment(String tag) {
-        showFragment(R.id.content, DashboardFragment.newInstance(), tag);
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        if (fragmentManager.findFragmentByTag(tag) == null) {
+            // The dashboard is the start screen: not on the back stack, so back leaves the app.
+            fragmentManager.beginTransaction()
+                    .replace(R.id.content, DashboardFragment.newInstance(), tag)
+                    .commitNow();
+        } else {
+            fragmentManager.popBackStackImmediate(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        }
     }
 
     @Override
     public void switchToSearchFragment(String searchQuery, String tag) {
+        // Drop the previous results, or they would be shown again instead of the new ones.
+        getSupportFragmentManager().popBackStackImmediate(tag, FragmentManager.POP_BACK_STACK_INCLUSIVE);
         showFragment(R.id.content, SearchFragment.newInstance(searchQuery), tag);
     }
-
 
     @Override
     public void switchToDownloadedFragment(String tag) {
@@ -226,150 +193,55 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
         fragment.getPresenter().navigationRefreshClicked();
     }
 
-
+    @Override
     public Fragment getCurrentFragment() {
         return getSupportFragmentManager().findFragmentById(R.id.content);
     }
 
     @Override
     public void goToSettings() {
-        Intent i = new Intent(MainActivity.this, SettingsActivity.class);
-        startActivity(i);
-    }
-
-    public void donateDialog() {
-        int num = preferences.getInt("donate", 0);
-        boolean askAgain = preferences.getBoolean("askagain", true);
-
-        preferences
-                .edit()
-                .putInt("donate", num + 1)
-                .apply();
-
-        Log.d("number", String.valueOf(num));
-
-        if (num % 10 != 0) return;
-
-        if(!askAgain) return;
-        // Place your dialog code here to display the dialog
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Donate");
-        builder.setMessage("Consider donating to support the developer.");
-        builder.setPositiveButton("Yes, Donate",
-                (dialog, id) -> {
-                    preferences
-                            .edit()
-                            .putBoolean("askagain", false)
-                            .apply();
-                    goToDonate();
-                });
-
-        builder.setNegativeButton("Not now",
-                (dialog, id) -> dialog.cancel());
-
-        builder.setNeutralButton("do not ask again",
-                (dialog, id) -> {
-                    preferences
-                            .edit()
-                            .putBoolean("askagain", false)
-                            .apply();
-                    dialog.cancel();
-                });
-        builder.create().show();
+        startActivity(new Intent(this, SettingsActivity.class));
     }
 
     @Override
     public void goToRating() {
-        final RatingDialog ratingDialog = new RatingDialog.Builder(this)
-                .ratingBarColor(R.color.grey_500)
-                .threshold(3)
-                .onRatingBarFormSumbit(this::sendFeedbackEmail).build();
-
-        ratingDialog.show();
-    }
-
-    @Override
-    public void goToDonate() {
-        FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-        DonationsFragment donationsFragment;
-        if (BuildConfig.DONATIONS_GOOGLE) {
-            donationsFragment = DonationsFragment.newInstance(BuildConfig.DEBUG, true, GOOGLE_PUBKEY, GOOGLE_CATALOG,
-                    getResources().getStringArray(R.array.donation_google_catalog_values), false, null, null,
-                    null, false, null, null, false, null);
-        } else {
-            donationsFragment = DonationsFragment.newInstance(BuildConfig.DEBUG, false, null, null, null, false, null,
-                    null, null, false, null, null, true, BITCOIN_ADDRESS);
-        }
-
-        ft.replace(R.id.content, donationsFragment, "donationsFragment");
-        ft.addToBackStack(null);
-        ft.commit();
-    }
-
-    private void goToRatingAuto() {
-        final RatingDialog ratingDialog = new RatingDialog.Builder(this)
-                .ratingBarColor(R.color.grey_500)
-                .threshold(3)
-                .session(7)
-                .onRatingBarFormSumbit(this::sendFeedbackEmail).build();
-        ratingDialog.show();
-    }
-
-    private void sendFeedbackEmail(String feedback) {
-        Intent i = new Intent(Intent.ACTION_SEND);
-        i.setType("message/rfc822");
-        i.putExtra(Intent.EXTRA_EMAIL, new String[]{"garrettbdev@gmail.com"});
-        i.putExtra(Intent.EXTRA_SUBJECT, "arXiv eXplorer Feedback");
-        i.putExtra(Intent.EXTRA_TEXT, feedback);
+        String id = BuildConfig.APPLICATION_ID;
         try {
-            startActivity(Intent.createChooser(i, "Send mail..."));
-        } catch (android.content.ActivityNotFoundException ex) {
-            Toast.makeText(this, "There are no email clients installed.", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + id)));
+        } catch (ActivityNotFoundException e) {
+            openOrExplain(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=" + id)), R.string.no_browser);
         }
     }
 
-
     @Override
-    public void onBackPressed() {
-        presenter.cancelHttpCalls();
-        if (searchView.isSearchOpen()) {
-            searchView.closeSearch();
-        } else {
-            int fragments = getSupportFragmentManager().getBackStackEntryCount();
-            if (fragments == 1) {
-                finish();
-            } else {
-                if (getFragmentManager().getBackStackEntryCount() > 1) {
-                    getFragmentManager().popBackStack();
-                } else {
-                    super.onBackPressed();
-                }
-            }
+    public void goToFeedback() {
+        openOrExplain(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                .putExtra(Intent.EXTRA_EMAIL, new String[]{FEEDBACK_EMAIL})
+                .putExtra(Intent.EXTRA_SUBJECT, "arXiv eXplorer Feedback"), R.string.no_email_client);
+    }
+
+    private void openOrExplain(Intent intent, int errorText) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, errorText, Toast.LENGTH_SHORT).show();
         }
     }
 
     // Method used to show a fragment in a Container View inside the Activity
+    @Override
     public void showFragment(int fragmentContainerId, BaseFragment fragment, String backStateName) {
         FragmentManager fragmentManager = getSupportFragmentManager();
         boolean fragmentPopped = fragmentManager.popBackStackImmediate(backStateName, 0);
         if (!fragmentPopped) {
             FragmentTransaction transaction = fragmentManager.beginTransaction();
-
-//            if(!backStateName.equals(Tags.MAIN_CATEGORIES_TAG)){
             transaction.setCustomAnimations(R.anim.enter, R.anim.exit, R.anim.pop_enter, R.anim.pop_exit);
-//            }else{
-//                transaction.setCustomAnimations(R.anim.enter_two, R.anim.exit_two, R.anim.pop_enter_two, R.anim.pop_exit_two);
-//            }
             transaction.replace(fragmentContainerId, fragment, backStateName);
             transaction.addToBackStack(backStateName);
             transaction.commit();
             fragmentManager.executePendingTransactions();
         }
-    }
-
-    @Override
-    public SharedPreferences getSharedPreferences() {
-        return PreferenceManager.getDefaultSharedPreferences(this);
     }
 
     @Override
@@ -379,17 +251,17 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
 
     @Override
     public boolean isLastUpdatedDate() {
-        return getSortBy().equals(getResources().getString(R.string.lastUpdatedDate));
+        return getSortBy().equals(getString(R.string.lastUpdatedDate));
     }
 
     @Override
     public boolean isRelevanceDate() {
-        return getSortBy().equals(getResources().getString(R.string.relevance));
+        return getSortBy().equals(getString(R.string.relevance));
     }
 
     @Override
     public boolean isPublishedDate() {
-        return getSortBy().equals(getResources().getString(R.string.submittedDate));
+        return getSortBy().equals(getString(R.string.submittedDate));
     }
 
     @Override
@@ -402,39 +274,30 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
         return preferences.getBoolean(getString(R.string.read_key), getResources().getBoolean(R.bool.read_default));
     }
 
-    private boolean isDarkMode() {
-        return preferences.getBoolean(getString(R.string.dark_mode_key), getResources().getBoolean(R.bool.dark_mode_default));
-    }
-
+    @Override
     public boolean isShowAbstract() {
         return preferences.getBoolean(getString(R.string.show_abstract_key), getResources().getBoolean(R.bool.show_abstract_default));
     }
 
-    public String getSortOrder() {
-        return preferences.getString(getString(R.string.sort_order_list_key), getResources().getString(R.string.sort_order_default));
-    }
-
-    public String getSortBy() {
-        return preferences.getString(getString(R.string.sort_by_list_key), getResources().getString(R.string.sort_by_default));
-    }
-
-    public int getMaxResult() {
-        return Integer.parseInt(preferences.getString(getString(R.string.max_results_key), String.valueOf(getResources().getInteger(R.integer.max_results_default))));
-    }
-
-    /**
-     * Needed for Google Play In-app Billing. It uses startIntentSenderForResult(). The result is not propagated to
-     * the Fragment like in startActivityForResult(). Thus we need to propagate manually to our Fragment.
-     */
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
+    public String getSortOrder() {
+        return preferences.getString(getString(R.string.sort_order_list_key), getString(R.string.sort_order_default));
+    }
 
-        FragmentManager fragmentManager = getSupportFragmentManager();
-        Fragment fragment = fragmentManager.findFragmentByTag("donationsFragment");
-        if (fragment != null) {
-            fragment.onActivityResult(requestCode, resultCode, data);
+    @Override
+    public String getSortBy() {
+        return preferences.getString(getString(R.string.sort_by_list_key), getString(R.string.sort_by_default));
+    }
+
+    @Override
+    public int getMaxResult() {
+        int standard = getResources().getInteger(R.integer.max_results_default);
+        try {
+            int chosen = Integer.parseInt(preferences.getString(getString(R.string.max_results_key), ""));
+            return chosen > 0 ? chosen : standard;
+        } catch (NumberFormatException e) {
+            // Never set, or the field was left empty.
+            return standard;
         }
     }
-
 }

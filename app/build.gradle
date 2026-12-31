@@ -1,117 +1,87 @@
-buildscript {
-
+plugins {
+    id 'com.android.application'
 }
-apply plugin: 'com.android.application'
-apply plugin: 'com.google.gms.google-services'  // Google Services plugin
+
+// Firebase Analytics and Crashlytics need app/google-services.json from the Firebase console.
+// It is private and not in this repository. Without it the app still builds and runs, but sends
+// nothing to Firebase.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+}
+
+// Google's public test ad IDs. They show test ads and earn nothing.
+def testAdMobAppId = 'ca-app-pub-3940256099942544~3347511713'
+def testAdMobBannerId = 'ca-app-pub-3940256099942544/6300978111'
+
+// For a real release put ADMOB_APP_ID and ADMOB_BANNER_ID in ~/.gradle/gradle.properties
+// (never in this repository). Debug builds always use the test IDs.
+def releaseAdMobAppId = providers.gradleProperty('ADMOB_APP_ID').getOrElse(testAdMobAppId)
+def releaseAdMobBannerId = providers.gradleProperty('ADMOB_BANNER_ID').getOrElse(testAdMobBannerId)
 
 android {
-    compileSdkVersion 28
-    buildToolsVersion '28.0.3'
+    namespace = 'com.gbeatty.arxivexplorer'
+    compileSdk = 37
+    buildToolsVersion = '36.0.0'
+
     defaultConfig {
-
-        applicationId "com.gbeatty.arxiv"
-        minSdkVersion 21
-
-        targetSdkVersion 28
-        versionCode 49
-        versionName "4.1.1"
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        applicationId = 'com.gbeatty.arxiv'
+        minSdk = 24
+        targetSdk = 37
+        versionCode = 50
+        versionName = '4.2.0'
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
     }
-//    signingConfigs {
-//        if (keystorePropertiesFile.exists()) {
-//            release {
-//                keyAlias keystoreProperties['keyAlias']
-//                keyPassword keystoreProperties['keyPassword']
-//                storeFile file(keystoreProperties['storeFile'])
-//                storePassword keystoreProperties['storePassword']
-//            }
-//        }
-//    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
-        release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-//            if (keystorePropertiesFile.exists()) {
-//                signingConfig signingConfigs.release
-//            }
-        }
         debug {
-            testCoverageEnabled true
+            manifestPlaceholders = [adMobAppId: testAdMobAppId]
+            buildConfigField 'String', 'ADMOB_BANNER_ID', "\"${testAdMobBannerId}\""
+        }
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            manifestPlaceholders = [adMobAppId: releaseAdMobAppId]
+            buildConfigField 'String', 'ADMOB_BANNER_ID', "\"${releaseAdMobBannerId}\""
         }
     }
+
     compileOptions {
-        targetCompatibility 1.8
-        sourceCompatibility 1.8
-    }
-    lintOptions {
-        abortOnError false
-    }
-    flavorDimensions("freedom")
-    productFlavors {
-        google {
-            dimension "freedom"
-            buildConfigField "boolean", "DONATIONS_GOOGLE", "true"
-        }
-        fdroid {
-            dimension "freedom"
-            buildConfigField "boolean", "DONATIONS_GOOGLE", "false"
-        }
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 dependencies {
-    implementation fileTree(include: ['*.jar'], dir: 'libs')
-    implementation 'androidx.appcompat:appcompat:1.1.0'
-    implementation 'com.google.android.material:material:1.0.0'
-    implementation 'androidx.constraintlayout:constraintlayout:1.1.3'
-    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-    implementation 'androidx.recyclerview:recyclerview:1.1.0'
-    implementation 'com.google.firebase:firebase-analytics:17.2.1'
-    implementation 'com.google.firebase:firebase-ads:18.3.0'
+    implementation project(':katexmathview')
 
-    //butterknife
-    implementation 'com.jakewharton:butterknife:10.0.0'
-    annotationProcessor 'com.jakewharton:butterknife-compiler:10.0.0'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.activity:activity:1.13.1'
+    implementation 'androidx.fragment:fragment:1.9.2'
     implementation 'androidx.cardview:cardview:1.0.0'
-    implementation 'com.github.satyan:sugar:1.3'
-    implementation 'com.squareup.okhttp3:okhttp:3.10.0'
-    implementation 'com.codemybrainsout.rating:ratingdialog:1.0.8'
-    implementation 'ru.alexbykov:nopaginate:0.4.4'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'androidx.recyclerview:recyclerview:1.4.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.2.0'
+    implementation 'com.google.android.material:material:1.14.0'
 
-    implementation 'com.miguelcatalan:materialsearchview:1.4.0'
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
-    implementation 'com.afollestad:sectioned-recyclerview:0.5.0'
+    implementation 'com.google.android.gms:play-services-ads:25.6.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    implementation 'com.google.firebase:firebase-analytics:24.0.0'
+    implementation 'com.google.firebase:firebase-crashlytics:21.1.1'
 
-    implementation 'com.aurelhubert:ahbottomnavigation:2.1.0'
+    testImplementation 'junit:junit:4.13.2'
 
-    implementation 'org.sufficientlysecure:donations:2.6'
-
-
-//    implementation 'io.github.kexanie.library:MathView:0.0.6'
-//    implementation 'in.hourglass.mathrender:katexmathview:1.0'
-//    implementation 'com.github.Nishant-Pathak:MathView:v1.1'
-
-    implementation project(":katexmathview")
-
-    androidTestImplementation('tools.fastlane:screengrab:1.1.0')
-
-    androidTestImplementation 'androidx.annotation:annotation:1.0.0'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.1'
-    androidTestImplementation 'androidx.test:rules:1.1.1'
-    // Optional -- Hamcrest library
-    androidTestImplementation 'org.hamcrest:hamcrest-library:1.3'
-    // Optional -- UI testing with Espresso
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.1.0'
-    androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.1.0'
-    // Optional -- UI testing with UI Automator
-    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.2.0'
-
-    testImplementation 'junit:junit:4.12'
-
-}
-
-repositories {
-    jcenter()
-    maven { url 'https://jitpack.io' }
-//    maven { url 'https://maven.fabric.io/public' }
+    androidTestImplementation 'androidx.test:rules:1.7.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-contrib:3.7.0'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+    androidTestImplementation 'tools.fastlane:screengrab:2.1.1'
 }

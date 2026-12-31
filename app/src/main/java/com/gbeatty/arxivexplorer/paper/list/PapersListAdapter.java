@@ -1,183 +1,151 @@
 package com.gbeatty.arxivexplorer.paper.list;
 
-import android.app.ProgressDialog;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
-import android.net.Uri;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import androidx.core.content.FileProvider;
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.afollestad.sectionedrecyclerview.ItemCoord;
-import com.afollestad.sectionedrecyclerview.SectionedRecyclerViewAdapter;
-import com.afollestad.sectionedrecyclerview.SectionedViewHolder;
-import com.gbeatty.arxivexplorer.BuildConfig;
 import com.gbeatty.arxivexplorer.R;
+import com.gbeatty.arxivexplorer.models.Paper;
+import com.gbeatty.arxivexplorer.paper.base.PdfUi;
 
 import java.io.File;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
 import katex.hourglass.in.mathlib.MathView;
 
-public class PapersListAdapter extends SectionedRecyclerViewAdapter<SectionedViewHolder> {
+/**
+ * Headings and papers, plus a last row while more papers load or after that failed.
+ */
+public class PapersListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    private static final int TYPE_HEADER = 0;
+    private static final int TYPE_PAPER = 1;
+    private static final int TYPE_PAGING = 2;
 
     private final PapersPresenter presenter;
-    private ProgressDialog progressDialog;
+    private final PdfUi pdfUi = new PdfUi();
 
     PapersListAdapter(PapersPresenter presenter) {
         this.presenter = presenter;
     }
 
     @Override
-    public SectionedViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-        int layoutRes;
-        SectionedViewHolder viewHolder;
+    public int getItemViewType(int position) {
+        if (position == presenter.getRows().size()) return TYPE_PAGING;
+        return presenter.getRows().get(position).paper == null ? TYPE_HEADER : TYPE_PAPER;
+    }
 
+    @Override
+    public int getItemCount() {
+        boolean pagingRow = presenter.getPaging() == PapersPresenter.Paging.LOADING
+                || presenter.getPaging() == PapersPresenter.Paging.ERROR;
+        return presenter.getRows().size() + (pagingRow ? 1 : 0);
+    }
+
+    @NonNull
+    @Override
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         switch (viewType) {
-            case VIEW_TYPE_HEADER:
-                layoutRes = R.layout.date_header;
-                View h = LayoutInflater.from(parent.getContext())
-                        .inflate(layoutRes, parent, false);
-                viewHolder = new HeaderViewHolder(h);
-                break;
-
+            case TYPE_HEADER:
+                return new HeaderViewHolder(inflater.inflate(R.layout.date_header, parent, false));
+            case TYPE_PAGING:
+                return new PagingViewHolder(inflater.inflate(R.layout.paging_row, parent, false));
             default:
-                layoutRes = R.layout.paper_view;
-                View p = LayoutInflater.from(parent.getContext())
-                        .inflate(layoutRes, parent, false);
-                viewHolder = new PaperViewHolder(p);
-                break;
+                return new PaperViewHolder(inflater.inflate(R.layout.paper_view, parent, false));
         }
-
-        return viewHolder;
-
     }
 
     @Override
-    public void onBindHeaderViewHolder(SectionedViewHolder holder, int section, boolean expanded) {
-        presenter.onBindHeaderViewAtPosition(section, (HeaderViewHolder) holder);
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        if (holder instanceof PagingViewHolder) {
+            ((PagingViewHolder) holder).bind();
+        } else if (holder instanceof HeaderViewHolder) {
+            ((HeaderViewHolder) holder).title.setText(presenter.getRows().get(position).header);
+        } else {
+            PaperViewHolder paperHolder = (PaperViewHolder) holder;
+            paperHolder.paper = presenter.getRows().get(position).paper;
+            presenter.onBindPaperRowView(paperHolder.paper, paperHolder);
+        }
     }
 
-    @Override
-    public void onBindFooterViewHolder(SectionedViewHolder holder, int section) {
-        // Setup footer view, if footers are enabled (see the next section)
-    }
+    private static class HeaderViewHolder extends RecyclerView.ViewHolder {
 
-    @Override
-    public void onBindViewHolder(SectionedViewHolder holder, int section, int relativePosition, int absolutePosition) {
-        presenter.onBindPaperRowViewAtPosition(section, absolutePosition, (PaperViewHolder) holder);
-    }
-
-    @Override
-    public void onAttachedToRecyclerView(RecyclerView recyclerView) {
-        super.onAttachedToRecyclerView(recyclerView);
-    }
-
-    @Override
-    public int getItemCount(int sectionIndex) {
-        return presenter.getPapersRowsCount(sectionIndex);
-    }
-
-    @Override
-    public int getSectionCount() {
-        return presenter.getSectionCount();
-    }
-
-    public class HeaderViewHolder extends SectionedViewHolder implements HeaderView {
-
-        @BindView(R.id.paper_date_header)
-        TextView dateHeader;
+        final TextView title;
 
         HeaderViewHolder(View itemView) {
             super(itemView);
-            ButterKnife.bind(this, itemView);
-        }
-
-        @Override
-        public void setHeaderDate(String date) {
-            dateHeader.setText(date);
+            title = itemView.findViewById(R.id.paper_date_header);
         }
     }
 
+    private class PagingViewHolder extends RecyclerView.ViewHolder {
 
-    public class PaperViewHolder extends SectionedViewHolder implements PaperRowView {
+        private final View progress;
+        private final View retry;
 
-        @BindView(R.id.paper_title)
-        TextView paperTitle;
-        @BindView(R.id.paper_id)
-        TextView paperID;
-        //        @BindView(R.id.paper_title_latex)
-//        MathView paperTitleLatex;
-        @BindView(R.id.paper_authors)
-        TextView paperAuthors;
-        @BindView(R.id.paper_published_date)
-        TextView paperPublished;
-        @BindView(R.id.paper_updated_date)
-        TextView paperUpdated;
-        @BindView(R.id.paper_categories)
-        TextView paperCategories;
-        @BindView(R.id.button_favorite_paper)
-        ImageButton favoritePaper;
-        @BindView(R.id.button_download_paper)
-        ImageButton downloadPaper;
-        @BindView(R.id.paper_summary)
-        TextView paperSummary;
-        @BindView(R.id.paper_summary_latex)
-        MathView paperSummaryLatex;
-        @BindView(R.id.summary_sep)
-        View summarySep;
+        PagingViewHolder(View itemView) {
+            super(itemView);
+            progress = itemView.findViewById(R.id.paging_progress);
+            retry = itemView.findViewById(R.id.paging_retry);
+            retry.setOnClickListener(view -> presenter.onRetryClicked());
+        }
+
+        void bind() {
+            boolean error = presenter.getPaging() == PapersPresenter.Paging.ERROR;
+            progress.setVisibility(error ? View.GONE : View.VISIBLE);
+            retry.setVisibility(error ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private class PaperViewHolder extends RecyclerView.ViewHolder implements PaperRowView {
+
+        private final TextView paperTitle;
+        private final TextView paperID;
+        private final TextView paperAuthors;
+        private final TextView paperPublished;
+        private final TextView paperUpdated;
+        private final TextView paperCategories;
+        private final ImageButton favoritePaper;
+        private final ImageButton downloadPaper;
+        private final TextView paperSummary;
+        private final MathView paperSummaryLatex;
+        Paper paper;
 
         PaperViewHolder(View itemView) {
             super(itemView);
-            ButterKnife.bind(this, itemView);
+            paperTitle = itemView.findViewById(R.id.paper_title);
+            paperID = itemView.findViewById(R.id.paper_id);
+            paperAuthors = itemView.findViewById(R.id.paper_authors);
+            paperPublished = itemView.findViewById(R.id.paper_published_date);
+            paperUpdated = itemView.findViewById(R.id.paper_updated_date);
+            paperCategories = itemView.findViewById(R.id.paper_categories);
+            favoritePaper = itemView.findViewById(R.id.button_favorite_paper);
+            downloadPaper = itemView.findViewById(R.id.button_download_paper);
+            paperSummary = itemView.findViewById(R.id.paper_summary);
+            paperSummaryLatex = itemView.findViewById(R.id.paper_summary_latex);
 
-            itemView.setOnClickListener(view -> {
-                ItemCoord position = getRelativePosition();
-                int section = position.section();
-                presenter.paperClicked(getLayoutPosition(), section);
-            });
-            favoritePaper.setOnClickListener(view -> {
-                ItemCoord position = getRelativePosition();
-                int section = position.section();
-                presenter.favoriteButtonClicked(getLayoutPosition(), section, this);
-            });
-            downloadPaper.setOnClickListener(view -> {
-                ItemCoord position = getRelativePosition();
-                int section = position.section();
-                presenter.downloadButtonClicked(getLayoutPosition(), section, this);
-            });
-
+            itemView.setOnClickListener(view -> presenter.paperClicked(paper));
+            favoritePaper.setOnClickListener(view -> presenter.favoriteButtonClicked(paper, this));
+            downloadPaper.setOnClickListener(view -> presenter.downloadButtonClicked(paper, this));
         }
 
         @Override
         public void viewDownloadedPaper(File downloadedFile) {
-            Log.d("testing", "testing");
-            if (itemView.getContext() == null) return;
-            Uri uri = FileProvider.getUriForFile(itemView.getContext(), BuildConfig.APPLICATION_ID + ".provider", downloadedFile);
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, "application/pdf");
-            intent.setFlags(Intent.FLAG_ACTIVITY_NO_HISTORY);
-            intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent intent1 = Intent.createChooser(intent, "Open With");
-            try {
-                itemView.getContext().startActivity(intent1);
-            } catch (ActivityNotFoundException e) {
-                Toast.makeText(itemView.getContext(), "No PDF viewer found", Toast.LENGTH_SHORT).show();
-            }
+            pdfUi.openPdf(itemView.getContext(), downloadedFile);
         }
 
+        @Override
         public void setTitle(String title) {
             paperTitle.setText(title);
         }
 
+        @Override
         public void setSummary(String summary) {
             paperSummary.setText(summary);
         }
@@ -188,14 +156,11 @@ public class PapersListAdapter extends SectionedRecyclerViewAdapter<SectionedVie
         }
 
         @Override
-        public void setLatexTitle(String title) {
-//            paperTitleLatex.setDisplayText(title);
-        }
-
         public void setAuthors(String authors) {
             paperAuthors.setText(authors);
         }
 
+        @Override
         public void setPublishedDate(String publishedDate) {
             paperPublished.setText(publishedDate);
         }
@@ -223,24 +188,11 @@ public class PapersListAdapter extends SectionedRecyclerViewAdapter<SectionedVie
         @Override
         public void hideSummary() {
             paperSummary.setVisibility(View.GONE);
-//            summarySep.setVisibility(View.GONE);
         }
 
         @Override
         public void showSummary() {
             paperSummary.setVisibility(View.VISIBLE);
-//            summarySep.setVisibility(View.VISIBLE);
-        }
-
-        @Override
-        public void hideTitle() {
-            paperTitle.setVisibility(View.GONE);
-        }
-
-        @Override
-        public void showTitle() {
-            paperTitle.setVisibility(View.VISIBLE);
-
         }
 
         @Override
@@ -265,29 +217,17 @@ public class PapersListAdapter extends SectionedRecyclerViewAdapter<SectionedVie
 
         @Override
         public void showLoading() {
-
-            progressDialog = new ProgressDialog(itemView.getContext());
-            progressDialog.setMessage("Downloading..");
-            progressDialog.setTitle("Downloading PDF");
-            progressDialog.setIndeterminate(false);
-            progressDialog.setCancelable(false);
-            progressDialog.show();
-
+            pdfUi.showLoading(itemView.getContext());
         }
 
         @Override
         public void errorLoading() {
-            //TODO fix
-//            if (itemView.getContext() == null) return;
-//            itemView.getContext().runOnUiThread(() -> {
-//                dismissLoading();
-//                Toast.makeText(itemView.getContext(), "Error Downloading Paper", Toast.LENGTH_SHORT).show();
-//            });
+            pdfUi.showDownloadError(itemView.getContext());
         }
 
         @Override
         public void dismissLoading() {
-            progressDialog.dismiss();
+            pdfUi.dismissLoading();
         }
 
         @Override
@@ -312,36 +252,22 @@ public class PapersListAdapter extends SectionedRecyclerViewAdapter<SectionedVie
 
         @Override
         public void setBackgroundColorRead() {
-            itemView.setBackgroundColor(itemView.getResources().getColor(R.color.readBackground));
+            itemView.setBackgroundColor(ContextCompat.getColor(itemView.getContext(), R.color.readBackground));
         }
 
         @Override
         public void setBackgroundColorNotRead() {
-            itemView.setBackgroundColor(itemView.getResources().getColor(R.color.cardBackground));
+            itemView.setBackgroundColor(ContextCompat.getColor(itemView.getContext(), R.color.cardBackground));
         }
-
 
         @Override
         public void hideLatexSummary() {
             paperSummaryLatex.setVisibility(View.GONE);
-//            summarySep.setVisibility(View.VISIBLE);
         }
 
         @Override
         public void showLatexSummary() {
             paperSummaryLatex.setVisibility(View.VISIBLE);
-//            summarySep.setVisibility(View.VISIBLE);
         }
-
-        @Override
-        public void hideLatexTitle() {
-//            paperTitleLatex.setVisibility(View.GONE);
-        }
-
-        @Override
-        public void showLatexTitle() {
-//            paperTitleLatex.setVisibility(View.VISIBLE);
-        }
-
     }
 }

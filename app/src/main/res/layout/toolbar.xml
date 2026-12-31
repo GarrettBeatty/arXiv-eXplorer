@@ -2,7 +2,8 @@
 <androidx.appcompat.widget.Toolbar android:id="@+id/toolbar"
     android:layout_width="match_parent"
     android:layout_height="?attr/actionBarSize"
-    app:theme="@style/ToolBarStyle"
+    android:background="@color/toolbarBackground"
+    android:theme="@style/ToolBarStyle"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:android="http://schemas.android.com/apk/res/android"
     app:popupTheme="@style/AppTheme.PopupOverlay"/>

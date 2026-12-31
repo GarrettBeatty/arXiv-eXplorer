@@ -42,7 +42,8 @@ public class Parser {
             String name = parser.getName();
             // Starts by looking for the entry tag
             if (name.equals("entry")) {
-                papers.add(readPaper(parser));
+                Paper paper = readPaper(parser);
+                if (paper.getPaperID() != null) papers.add(paper);
             } else {
                 skip(parser);
             }
@@ -100,7 +101,8 @@ public class Parser {
                 skip(parser);
             }
         }
-        return new Paper(title, author.toString(), summary, updated, published, id, pdfLink, categories.toString(), url);
+        return new Paper(title, author == null ? "" : author.toString(), summary, updated, published, id,
+                pdfLink, categories == null ? "" : categories.toString(), url);
     }
 
     private static String readDate(XmlPullParser parser) throws IOException, XmlPullParserException, ParseException {

@@ -21,7 +21,7 @@ interface MainView {
 
     void goToRating();
 
-    void goToDonate();
+    void goToFeedback();
 
     void switchToDownloadedFragment(String downloadedFragmentTag);
 

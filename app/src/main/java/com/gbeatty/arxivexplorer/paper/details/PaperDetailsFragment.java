@@ -1,67 +1,42 @@
 package com.gbeatty.arxivexplorer.paper.details;
 
-import android.app.ProgressDialog;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.preference.PreferenceManager;
-import android.util.DisplayMetrics;
-import android.view.Display;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.gbeatty.arxivexplorer.R;
 import com.gbeatty.arxivexplorer.base.BaseFragment;
 import com.gbeatty.arxivexplorer.models.Paper;
-import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.AdSize;
-import com.google.android.gms.ads.AdView;
+import com.gbeatty.arxivexplorer.paper.base.PdfUi;
 
 import java.io.File;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
 import katex.hourglass.in.mathlib.MathView;
 
 public class PaperDetailsFragment extends BaseFragment implements PaperDetailsView {
 
     private static final String PAPER_KEY = "paperkey";
-    @BindView(R.id.paper_title)
-    TextView paperTitle;
-    //    @BindView(R.id.paper_title_latex)
-//    MathView paperTitleLatex;
-    @BindView(R.id.paper_summary)
-    TextView paperSummary;
-    @BindView(R.id.paper_summary_latex)
-    MathView paperSummaryLatex;
-    @BindView(R.id.paper_authors)
-    TextView paperAuthors;
-    @BindView(R.id.paper_updated_date)
-    TextView paperUpdated;
-    @BindView(R.id.paper_published_date)
-    TextView paperPublished;
-    @BindView(R.id.paper_categories)
-    TextView paperCategories;
-    @BindView(R.id.paper_id)
-    TextView paperID;
-    @BindView(R.id.ad_container)
-    LinearLayout adContainer;
-    private SharedPreferences preferences;
-
+    private TextView paperTitle;
+    private TextView paperSummary;
+    private MathView paperSummaryLatex;
+    private TextView paperAuthors;
+    private TextView paperUpdated;
+    private TextView paperPublished;
+    private TextView paperCategories;
+    private TextView paperID;
 
     private PaperDetailsPresenter presenter;
     private MenuItem favoritePaper;
     private MenuItem downloadedPaper;
     private MenuItem deletePaper;
-    private ProgressDialog progressDialog;
-    private AdView adView;
+    private final PdfUi pdfUi = new PdfUi();
 
     public PaperDetailsFragment() {
         // Required empty public constructor
@@ -78,7 +53,6 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        preferences = getSharedPreferences();
         Paper paper = (Paper) getArguments().getSerializable(PAPER_KEY);
         presenter = new PaperDetailsPresenter(this, this, paper);
         setHasOptionsMenu(true);
@@ -89,12 +63,16 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
                              Bundle savedInstanceState) {
 
         View rootView = inflater.inflate(R.layout.fragment_paper_detail, container, false);
-        ButterKnife.bind(this, rootView);
+        paperTitle = rootView.findViewById(R.id.paper_title);
+        paperSummary = rootView.findViewById(R.id.paper_summary);
+        paperSummaryLatex = rootView.findViewById(R.id.paper_summary_latex);
+        paperAuthors = rootView.findViewById(R.id.paper_authors);
+        paperUpdated = rootView.findViewById(R.id.paper_updated_date);
+        paperPublished = rootView.findViewById(R.id.paper_published_date);
+        paperCategories = rootView.findViewById(R.id.paper_categories);
+        paperID = rootView.findViewById(R.id.paper_id);
 
         presenter.initializeMainContent();
-        if(preferences.getBoolean("ads", true)){
-            initializeAds(rootView);
-        }
         return rootView;
     }
 
@@ -104,29 +82,25 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
         favoritePaper = menu.findItem(R.id.menu_favorite_paper);
         downloadedPaper = menu.findItem(R.id.menu_download_paper);
         deletePaper = menu.findItem(R.id.menu_delete_paper);
-        presenter.updateFavoritedMenuItem();
-        presenter.updateDownloadedMenuItem();
-        presenter.updateDeletePaperMenuItem();
+        presenter.updateMenuItems();
         super.onCreateOptionsMenu(menu, inflater);
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
-        switch (id) {
-            case R.id.menu_favorite_paper:
-                presenter.navigationFavoritePaperClicked();
-                return true;
-            case R.id.menu_download_paper:
-                presenter.navigationDownloadPaperClicked();
-                return true;
-            case R.id.menu_share_paper:
-                presenter.navigationSharePaperClicked();
-                return true;
-            case R.id.menu_delete_paper:
-                presenter.navigationDeletePaperClicked();
-                return true;
-
+        if (id == R.id.menu_favorite_paper) {
+            presenter.navigationFavoritePaperClicked();
+            return true;
+        } else if (id == R.id.menu_download_paper) {
+            presenter.navigationDownloadPaperClicked();
+            return true;
+        } else if (id == R.id.menu_share_paper) {
+            presenter.navigationSharePaperClicked();
+            return true;
+        } else if (id == R.id.menu_delete_paper) {
+            presenter.navigationDeletePaperClicked();
+            return true;
         }
         return super.onOptionsItemSelected(item);
     }
@@ -153,12 +127,12 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
 
     @Override
     public void setFavoritedIcon() {
-        favoritePaper.setIcon(R.drawable.ic_favorite_black_24dp);
+        if (favoritePaper != null) favoritePaper.setIcon(R.drawable.ic_favorite_black_24dp);
     }
 
     @Override
     public void setNotFavoritedIcon() {
-        favoritePaper.setIcon(R.drawable.ic_favorite_border_black_24dp);
+        if (favoritePaper != null) favoritePaper.setIcon(R.drawable.ic_favorite_border_black_24dp);
     }
 
     @Override
@@ -177,16 +151,6 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
     }
 
     @Override
-    public void hideLatexTitle() {
-//        paperTitleLatex.setVisibility(View.INVISIBLE);
-    }
-
-    @Override
-    public void showLatexTitle() {
-//        paperTitleLatex.setVisibility(View.VISIBLE);
-    }
-
-    @Override
     public void hideSummary() {
         paperSummary.setVisibility(View.GONE);
     }
@@ -194,16 +158,6 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
     @Override
     public void showSummary() {
         paperSummary.setVisibility(View.VISIBLE);
-    }
-
-    @Override
-    public void hideTitle() {
-        paperTitle.setVisibility(View.GONE);
-    }
-
-    @Override
-    public void showTitle() {
-        paperTitle.setVisibility(View.VISIBLE);
     }
 
     @Override
@@ -222,59 +176,48 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
     }
 
     @Override
-    public void setLatexTitle(String title) {
-//        paperTitleLatex.setDisplayText(title);
+    public File getFilesDir() {
+        return requireContext().getFilesDir();
     }
 
     @Override
-    public File getFilesDir() {
-        return getActivity().getFilesDir();
+    public void viewDownloadedPaper(File downloadedFile) {
+        pdfUi.openPdf(getActivity(), downloadedFile);
     }
-
-
 
     @Override
     public void showLoading() {
-        progressDialog = new ProgressDialog(getContext());
-        progressDialog.setMessage("Downloading..");
-        progressDialog.setTitle("Downloading PDF");
-        progressDialog.setIndeterminate(false);
-        progressDialog.setCancelable(false);
-        progressDialog.show();
+        pdfUi.showLoading(requireContext());
     }
 
     @Override
     public void dismissLoading() {
-        progressDialog.dismiss();
+        pdfUi.dismissLoading();
     }
 
+    @Override
     public void errorLoading() {
-        if (getActivity() == null) return;
-        getActivity().runOnUiThread(() -> {
-            dismissLoading();
-            Toast.makeText(getContext(), "Error Downloading Paper", Toast.LENGTH_SHORT).show();
-        });
+        pdfUi.showDownloadError(getContext());
     }
 
     @Override
     public void setDownloadedIcon() {
-        if (getActivity() == null) return;
-        getActivity().runOnUiThread(() -> downloadedPaper.setIcon(R.drawable.ic_remove_red_eye_black_24dp));
+        if (downloadedPaper != null) downloadedPaper.setIcon(R.drawable.ic_remove_red_eye_black_24dp);
     }
 
     @Override
     public void setNotDownloadedIcon() {
-        downloadedPaper.setIcon(R.drawable.ic_file_download_black_24dp);
+        if (downloadedPaper != null) downloadedPaper.setIcon(R.drawable.ic_file_download_black_24dp);
     }
 
     @Override
     public void showDeletePaperIcon() {
-        deletePaper.setVisible(true);
+        if (deletePaper != null) deletePaper.setVisible(true);
     }
 
     @Override
     public void hideDeletePaperIcon() {
-        deletePaper.setVisible(false);
+        if (deletePaper != null) deletePaper.setVisible(false);
     }
 
     @Override
@@ -288,45 +231,5 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
         sharingIntent.setType("text/plain");
         sharingIntent.putExtra(android.content.Intent.EXTRA_TEXT, text);
         startActivity(Intent.createChooser(sharingIntent, "Share via"));
-    }
-
-
-    private void initializeAds(View rootView) {
-
-
-
-        adView = new AdView(rootView.getContext());
-        //change to real unit on release
-        adView.setAdUnitId("ca-app-pub-3940256099942544/6300978111");
-
-        AdSize adSize = getAdSize(adContainer);
-        adView.setAdSize(adSize);
-
-        adContainer.addView(adView);
-
-        AdRequest adRequest =
-                new AdRequest.Builder()
-                        .build();
-
-        adView.loadAd(adRequest);
-    }
-
-    private AdSize getAdSize(View rootView) {
-        // Step 2 - Determine the screen width (less decorations) to use for the ad width.
-        Display display = getActivity().getWindowManager().getDefaultDisplay();
-        DisplayMetrics outMetrics = new DisplayMetrics();
-        display.getMetrics(outMetrics);
-
-        float widthPixels = outMetrics.widthPixels;
-        float density = outMetrics.density;
-
-        int adWidth = (int) (widthPixels / density);
-
-        // Step 3 - Get adaptive ad size and return for setting on the ad view.
-        return AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(rootView.getContext(), adWidth);
-    }
-
-    public SharedPreferences getSharedPreferences() {
-        return PreferenceManager.getDefaultSharedPreferences(getContext());
     }
 }
