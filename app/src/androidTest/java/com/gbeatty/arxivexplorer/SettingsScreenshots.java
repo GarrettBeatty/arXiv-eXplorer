@@ -1,7 +1,6 @@
 package com.gbeatty.arxivexplorer;
 
 import android.content.Intent;
-import androidx.test.espresso.DataInteraction;
 import androidx.test.rule.ActivityTestRule;
 import android.view.View;
 import android.view.ViewGroup;
@@ -23,11 +22,9 @@ import tools.fastlane.screengrab.Screengrab;
 import tools.fastlane.screengrab.UiAutomatorScreenshotStrategy;
 import tools.fastlane.screengrab.locale.LocaleTestRule;
 
-import static androidx.test.espresso.Espresso.onData;
+import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.matcher.ViewMatchers.withId;
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.anything;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 @RunWith(JUnit4.class)
 public class SettingsScreenshots {
@@ -57,38 +54,10 @@ public class SettingsScreenshots {
 
         Screengrab.screenshot("settings");
 
-        DataInteraction linearLayout = onData(anything())
-                .inAdapterView(allOf(withId(android.R.id.list),
-                        childAtPosition(
-                                withId(android.R.id.list_container),
-                                0)))
-                .atPosition(9);
-        linearLayout.perform(click());
+        onView(withText(R.string.pref_title_dashboard_preferences)).perform(click());
 
         WaifForUIUpdate.waifForWithId(R.id.toolbar);
 
         Screengrab.screenshot("settings_dashboard");
     }
-
-    private static Matcher<View> childAtPosition(
-            final Matcher<View> parentMatcher, final int position) {
-
-        return new TypeSafeMatcher<View>() {
-            @Override
-            public void describeTo(Description description) {
-                description.appendText("Child at position " + position + " in parent ");
-                parentMatcher.describeTo(description);
-            }
-
-            @Override
-            public boolean matchesSafely(View view) {
-                ViewParent parent = view.getParent();
-                return parent instanceof ViewGroup && parentMatcher.matches(parent)
-                        && view.equals(((ViewGroup) parent).getChildAt(position));
-            }
-        };
-    }
 }
-
-
-

@@ -17,6 +17,11 @@ class DashboardPresenter extends PapersPresenter {
 
     @Override
     public void getPapers() {
+        if (getToggledCategoriesNames().isEmpty()) {
+            // arXiv answers a search for nothing with an error.
+            updatePapers(new ArrayList<>());
+            return;
+        }
         ArxivAPI.searchMultipleCategories(
                 getToggledCatKeys().toArray(new String[0]),
                 getToggledCategoriesNames().toArray(new String[0]),

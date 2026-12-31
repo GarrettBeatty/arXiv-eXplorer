@@ -70,6 +70,7 @@ dependencies {
 
     implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
+    implementation 'com.android.billingclient:billing:9.2.1'
     implementation 'com.google.android.gms:play-services-ads:25.6.0'
     implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
     implementation 'com.google.firebase:firebase-analytics:24.0.0'

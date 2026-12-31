@@ -29,11 +29,11 @@ public class PaperDetailsPresenter extends PapersPresenterBase {
         if (getSharedPreferenceView().isRenderLatex()) {
             view.hideSummary();
             view.showLatexSummary();
-            view.setLatexSummary(paper.getSummary());
+            view.setLatexSummary(Helper.separateFormulas(paper.getSummary()));
         } else {
             view.hideLatexSummary();
             view.showSummary();
-            view.setSummary(paper.getSummary());
+            view.setSummary(Helper.toPlainText(paper.getSummary()));
         }
     }
 

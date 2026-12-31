@@ -24,6 +24,7 @@ import com.gbeatty.arxivexplorer.base.BaseFragment;
 import com.gbeatty.arxivexplorer.base.EdgeToEdge;
 import com.gbeatty.arxivexplorer.category.CategoriesFragment;
 import com.gbeatty.arxivexplorer.dashboard.DashboardFragment;
+import com.gbeatty.arxivexplorer.donate.Donations;
 import com.gbeatty.arxivexplorer.downloaded.DownloadedFragment;
 import com.gbeatty.arxivexplorer.favorites.FavoritesFragment;
 import com.gbeatty.arxivexplorer.helpers.Tags;
@@ -40,6 +41,7 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
 
     private BottomNavigationView bottomBarView;
     private AdBanner adBanner;
+    private Donations donations;
     private MainPresenter presenter;
     private SharedPreferences preferences;
 
@@ -67,6 +69,8 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
         if (savedInstanceState == null) presenter.switchToDashboardFragment();
 
         adBanner = new AdBanner(this, findViewById(R.id.ad_area), findViewById(R.id.ad_container));
+        donations = new Donations(this);
+        if (savedInstanceState == null) donations.remindSometimes();
     }
 
     @Override
@@ -86,6 +90,7 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
     @Override
     protected void onDestroy() {
         adBanner.destroy();
+        donations.destroy();
         super.onDestroy();
     }
 
@@ -147,6 +152,9 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
             return true;
         } else if (id == R.id.menu_feedback) {
             presenter.navigationFeedbackClicked();
+            return true;
+        } else if (id == R.id.menu_donate) {
+            presenter.navigationDonateClicked();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -219,6 +227,11 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
         openOrExplain(new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
                 .putExtra(Intent.EXTRA_EMAIL, new String[]{FEEDBACK_EMAIL})
                 .putExtra(Intent.EXTRA_SUBJECT, "arXiv eXplorer Feedback"), R.string.no_email_client);
+    }
+
+    @Override
+    public void goToDonate() {
+        donations.showAmounts();
     }
 
     private void openOrExplain(Intent intent, int errorText) {

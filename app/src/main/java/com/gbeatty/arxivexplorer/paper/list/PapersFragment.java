@@ -7,6 +7,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -26,7 +27,7 @@ public abstract class PapersFragment extends BaseFragment implements PapersView 
     private static final int LOAD_MORE_THRESHOLD = 9;
 
     private RecyclerView papersRecyclerView;
-    private View emptyView;
+    private TextView emptyView;
     private PapersPresenter presenter;
     private PapersListAdapter papersListAdapter;
     private SwipeRefreshLayout swipeRefreshLayout;
@@ -61,6 +62,7 @@ public abstract class PapersFragment extends BaseFragment implements PapersView 
             }
         });
 
+        emptyView.setOnClickListener(view -> presenter.onRefresh());
         swipeRefreshLayout.setOnRefreshListener(() -> presenter.onRefresh());
         swipeRefreshLayout.setRefreshing(presenter.isLoading());
 
@@ -96,7 +98,10 @@ public abstract class PapersFragment extends BaseFragment implements PapersView 
     @Override
     public void notifyAdapter() {
         if (papersListAdapter == null) return;
-        boolean empty = presenter.isEmpty();
+        boolean failed = presenter.isFailed();
+        boolean empty = failed || presenter.isEmpty() && !presenter.isLoading();
+        emptyView.setText(failed ? R.string.error_loading_retry : R.string.no_papers_to_display);
+        emptyView.setClickable(failed);
         emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
         papersRecyclerView.setVisibility(empty ? View.GONE : View.VISIBLE);
         papersListAdapter.notifyDataSetChanged();

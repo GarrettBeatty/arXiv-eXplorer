@@ -67,6 +67,7 @@ public class PaperDetailsFragment extends BaseFragment implements PaperDetailsVi
         paperSummary = rootView.findViewById(R.id.paper_summary);
         paperSummaryLatex = rootView.findViewById(R.id.paper_summary_latex);
         paperAuthors = rootView.findViewById(R.id.paper_authors);
+        paperAuthors.setMaxLines(Integer.MAX_VALUE);
         paperUpdated = rootView.findViewById(R.id.paper_updated_date);
         paperPublished = rootView.findViewById(R.id.paper_published_date);
         paperCategories = rootView.findViewById(R.id.paper_categories);

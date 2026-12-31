@@ -1,21 +1,54 @@
 package com.gbeatty.arxivexplorer.network;
 
+import com.gbeatty.arxivexplorer.BuildConfig;
+
+import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.util.concurrent.TimeUnit;
+
 import okhttp3.Callback;
 import okhttp3.HttpUrl;
+import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.Response;
 
 public class ArxivAPI {
 
     private static final String baseURL = "https://export.arxiv.org/api/";
     private static final String querySegment = "query";
+    private static final long BUSY_WAIT_MILLIS = 5000;
     private static OkHttpClient client;
 
     public static OkHttpClient getClient() {
         if (client == null) {
-            client = new OkHttpClient();
+            // arXiv can take more than half a minute to answer.
+            client = new OkHttpClient.Builder()
+                    .connectTimeout(20, TimeUnit.SECONDS)
+                    .readTimeout(60, TimeUnit.SECONDS)
+                    .addInterceptor(ArxivAPI::retryWhenBusy)
+                    .build();
         }
         return client;
+    }
+
+    /**
+     * arXiv refuses requests when it is busy or gets several within seconds. Tries once more then.
+     */
+    private static Response retryWhenBusy(Interceptor.Chain chain) throws IOException {
+        Request request = chain.request().newBuilder()
+                .header("User-Agent", "arXiv-eXplorer/" + BuildConfig.VERSION_NAME + " (Android)")
+                .build();
+        Response response = chain.proceed(request);
+        if (response.code() != 429 && response.code() != 503) return response;
+
+        response.close();
+        try {
+            Thread.sleep(BUSY_WAIT_MILLIS);
+        } catch (InterruptedException e) {
+            throw new InterruptedIOException();
+        }
+        return chain.proceed(request);
     }
 
     public static void searchPapersFromCategory(String catKey, String category, String sortOrder,
@@ -93,6 +126,20 @@ public class ArxivAPI {
         getClient().newCall(request).enqueue(call);
     }
 
+    /**
+     * arXiv finds papers with any of the words unless told otherwise, so ask for all of them.
+     * Searches with "quotes" or AND/OR/ANDNOT are left as typed.
+     */
+    static String allWordsQuery(String searchQuery) {
+        String text = searchQuery.trim();
+        if (text.contains("\"") || text.matches(".*\\b(AND|OR|ANDNOT)\\b.*")) return "all:" + text;
+        String query = "";
+        for (String word : text.split("\\s+")) {
+            query = addANDParamToQuery(query, "all", word);
+        }
+        return query;
+    }
+
     public static void searchAll(String searchQuery,
                                  String sortOrder,
                                  String sortBy,
@@ -102,8 +149,7 @@ public class ArxivAPI {
         HttpUrl.Builder urlBuilder = HttpUrl.parse(baseURL).newBuilder();
         urlBuilder.addPathSegment(querySegment);
 
-        String query = "";
-        query = addANDParamToQuery(query, "all", searchQuery);
+        String query = allWordsQuery(searchQuery);
 
         urlBuilder.addQueryParameter("search_query", query);
         urlBuilder.addEncodedQueryParameter("sortOrder", sortOrder);

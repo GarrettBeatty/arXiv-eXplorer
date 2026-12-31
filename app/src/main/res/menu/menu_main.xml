@@ -22,5 +22,10 @@
         android:title="@string/send_feedback"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/menu_donate"
+        android:title="@string/donate"
+        app:showAsAction="never" />
+
 
 </menu>

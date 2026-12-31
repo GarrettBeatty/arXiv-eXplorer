@@ -23,6 +23,8 @@ interface MainView {
 
     void goToFeedback();
 
+    void goToDonate();
+
     void switchToDownloadedFragment(String downloadedFragmentTag);
 
     void refreshPaperList();

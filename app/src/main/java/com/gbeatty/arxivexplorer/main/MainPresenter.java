@@ -63,6 +63,10 @@ class MainPresenter extends BasePresenter {
         view.goToRating();
     }
 
+    public void navigationDonateClicked() {
+        view.goToDonate();
+    }
+
     public void navigationFeedbackClicked() {
         view.goToFeedback();
     }

@@ -25,6 +25,7 @@
         android:layout_height="match_parent"
         android:background="@color/colorBackground"
         android:gravity="center"
+        android:padding="32dp"
         android:visibility="gone"
         android:textColor="@color/primary_text"
         android:text="@string/no_papers_to_display" />

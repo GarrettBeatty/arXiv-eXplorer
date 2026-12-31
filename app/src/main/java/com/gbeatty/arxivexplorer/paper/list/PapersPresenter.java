@@ -37,6 +37,7 @@ public abstract class PapersPresenter extends PapersPresenterBase {
     private List<ListRow> rows = new ArrayList<>();
     private boolean loaded = false;
     private boolean loading = false;
+    private boolean failed = false;
     private Paging paging = Paging.END;
     private String query;
     private int start;
@@ -72,6 +73,10 @@ public abstract class PapersPresenter extends PapersPresenterBase {
         return loaded && papers.isEmpty();
     }
 
+    boolean isFailed() {
+        return failed && papers.isEmpty();
+    }
+
     void onBindPaperRowView(Paper paper, PaperRowView paperRowView) {
         paperRowView.setAuthors(paper.getAuthor());
         paperRowView.setPaperCategories(paper.getCategories());
@@ -101,10 +106,10 @@ public abstract class PapersPresenter extends PapersPresenterBase {
         if (getSharedPreferenceView().isShowAbstract()) {
             if (getSharedPreferenceView().isRenderLatex()) {
                 paperRowView.showLatexSummary();
-                paperRowView.setLatexSummary(paper.getSummary());
+                paperRowView.setLatexSummary(Helper.separateFormulas(paper.getSummary()));
             } else {
                 paperRowView.showSummary();
-                paperRowView.setSummary(paper.getSummary());
+                paperRowView.setSummary(Helper.toPlainText(paper.getSummary()));
             }
         }
         updateIcons(paper, paperRowView);
@@ -176,7 +181,9 @@ public abstract class PapersPresenter extends PapersPresenterBase {
         request++;
         int size = getSharedPreferenceView().getMaxResult();
         loading = true;
+        failed = false;
         view.setRefreshing(true);
+        view.notifyAdapter();
 
         return new PapersCallback(request) {
             @Override
@@ -191,8 +198,11 @@ public abstract class PapersPresenter extends PapersPresenterBase {
             @Override
             void onError() {
                 loading = false;
+                failed = true;
                 view.setRefreshing(false);
-                view.showError();
+                // A list that already shows papers stays; an empty one explains itself.
+                if (papers.isEmpty()) view.notifyAdapter();
+                else view.showError();
             }
         };
     }
