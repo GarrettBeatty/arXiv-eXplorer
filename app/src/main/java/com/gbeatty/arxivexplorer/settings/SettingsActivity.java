@@ -75,7 +75,11 @@ public class SettingsActivity extends BaseSettingsActivity {
             maxResults.setDefaultValue(String.valueOf(getResources().getInteger(R.integer.max_results_default)));
             maxResults.setKey(getString(R.string.max_results_key));
             maxResults.setTitle(R.string.pref_title_max_results);
-            maxResults.setOnBindEditTextListener(editText -> editText.setInputType(InputType.TYPE_CLASS_NUMBER));
+            maxResults.setOnBindEditTextListener(editText -> {
+                editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+                // Changing the input type moves the cursor to the front.
+                editText.setSelection(editText.length());
+            });
 
             Preference deleteDownloadedPapers = new Preference(requireContext());
             deleteDownloadedPapers.setKey(getString(R.string.delete_downloaded_papers_key));
