@@ -9,6 +9,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
 import androidx.fragment.app.Fragment;
@@ -63,8 +64,18 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
         });
         bottomBarView.setOnItemReselectedListener(item -> presenter.onNavigationItemSelected(item.getItemId()));
 
-        // Back can lead to a screen of another tab.
-        getSupportFragmentManager().addOnBackStackChangedListener(this::selectCurrentTab);
+        // Back can lead to a screen of another tab. The entry it removes is only gone afterwards.
+        getSupportFragmentManager().addOnBackStackChangedListener(new FragmentManager.OnBackStackChangedListener() {
+            @Override
+            public void onBackStackChanged() {
+                bottomBarView.post(MainActivity.this::selectCurrentTab);
+            }
+
+            @Override
+            public void onBackStackChangeCommitted(@NonNull Fragment fragment, boolean pop) {
+                bottomBarView.post(MainActivity.this::selectCurrentTab);
+            }
+        });
 
         if (savedInstanceState == null) presenter.switchToDashboardFragment();
 
@@ -94,27 +105,19 @@ public class MainActivity extends AppCompatActivity implements MainView, BaseFra
         super.onDestroy();
     }
 
+    /**
+     * Highlights the tab the current screen was opened from: the last tab on the way here.
+     */
     private void selectCurrentTab() {
-        Fragment fragment = getCurrentFragment();
-        if (fragment == null || fragment.getTag() == null) return;
-        int id;
-        switch (fragment.getTag()) {
-            case Tags.DASHBOARD_FRAGMENT_TAG:
-                id = R.id.navigation_dashboard;
-                break;
-            case Tags.FAVORITES_FRAGMENT_TAG:
-                id = R.id.navigation_favorites;
-                break;
-            case Tags.DOWNLOADED_FRAGMENT_TAG:
-                id = R.id.navigation_downloaded;
-                break;
-            case Tags.MAIN_CATEGORIES_TAG:
-                id = R.id.navigation_browse;
-                break;
-            default:
-                return;
+        FragmentManager fragmentManager = getSupportFragmentManager();
+        int tab = R.id.navigation_dashboard;
+        for (int i = 0; i < fragmentManager.getBackStackEntryCount(); i++) {
+            String name = fragmentManager.getBackStackEntryAt(i).getName();
+            if (Tags.FAVORITES_FRAGMENT_TAG.equals(name)) tab = R.id.navigation_favorites;
+            else if (Tags.DOWNLOADED_FRAGMENT_TAG.equals(name)) tab = R.id.navigation_downloaded;
+            else if (Tags.MAIN_CATEGORIES_TAG.equals(name)) tab = R.id.navigation_browse;
         }
-        bottomBarView.getMenu().findItem(id).setChecked(true);
+        bottomBarView.getMenu().findItem(tab).setChecked(true);
     }
 
     @Override

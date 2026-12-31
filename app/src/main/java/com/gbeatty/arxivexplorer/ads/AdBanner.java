@@ -23,6 +23,7 @@ import com.google.android.gms.ads.LoadAdError;
 public final class AdBanner {
 
     private static final int FADE_MILLIS = 300;
+    private static final int MIN_SCREEN_HEIGHT_DP = 480;
 
     private final Activity activity;
     private final View area;
@@ -77,6 +78,8 @@ public final class AdBanner {
                 || width <= 0 || width == loadedWidth) return;
         remove();
         loadedWidth = width;
+        // A phone held sideways has too little height to give any of it to an ad.
+        if (activity.getResources().getConfiguration().screenHeightDp < MIN_SCREEN_HEIGHT_DP) return;
 
         int widthDp = (int) (width / activity.getResources().getDisplayMetrics().density);
         AdSize size = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp);
