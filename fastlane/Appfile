@@ -1,2 +1,3 @@
-json_key_file("/Users/gbt/Github/arXiveXplorer/fastlane/googleplay.json") # Path to the json secret file - Follow https://docs.fastlane.tools/actions/supply/#setup to get one
-package_name("com.gbeatty.arxiv") # e.g. com.krausefx.app
+# The key stays outside this public repository. See docs/play-store-return.md
+json_key_file(File.join(ENV["ARXIV_KEY_FOLDER"] || File.expand_path("~/.googleplay-arxiv"), "play-service-account.json"))
+package_name("com.gbeatty.arxiv")

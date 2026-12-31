@@ -19,6 +19,9 @@ def testAdMobBannerId = 'ca-app-pub-3940256099942544/6300978111'
 def releaseAdMobAppId = providers.gradleProperty('ADMOB_APP_ID').getOrElse(testAdMobAppId)
 def releaseAdMobBannerId = providers.gradleProperty('ADMOB_BANNER_ID').getOrElse(testAdMobBannerId)
 
+// fastlane raises this when Google Play already has the number.
+def appVersionCode = providers.gradleProperty('VERSION_CODE').getOrElse('50').toInteger()
+
 android {
     namespace = 'com.gbeatty.arxivexplorer'
     compileSdk = 37
@@ -28,7 +31,7 @@ android {
         applicationId = 'com.gbeatty.arxiv'
         minSdk = 24
         targetSdk = 37
-        versionCode = 50
+        versionCode = appVersionCode
         versionName = '4.2.0'
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
     }
