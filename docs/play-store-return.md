@@ -1,0 +1,94 @@
+# Getting arXiv eXplorer back on Google Play
+
+Google removed the listing (`com.gbeatty.arxiv`) in April 2024 because the Data safety form was missing.
+The code in this version is ready to be built for Google Play. The steps below still have to be done by the owner.
+
+## What is left to do
+
+1. **Upload key.** Google keeps the key that signs the app for users. To upload, you also need your own upload key.
+   If it is lost, request a reset in Play Console under the app signing settings. Google must approve it.
+2. **Version number.** This version is 4.2.0, number 50. The last known release was number 49.
+   If Play Console already has an upload numbered 50 or higher, raise `versionCode` in `app/build.gradle`.
+3. **Privacy policy.** The Data safety form cannot be completed without a link to one. It must mention ads,
+   analytics, crash reports and donations.
+4. **Data safety form.** Draft answers are below.
+5. **Other forms in Play Console.** Expect to be asked about ads (yes, the app has them), the advertising ID
+   (yes, for ads and analytics), content rating, target audience, and possibly others. Play Console shows the exact list.
+6. **Ads.** Put the real AdMob IDs in `~/.gradle/gradle.properties` on the computer that builds the release:
+
+   ```
+   ADMOB_APP_ID=...
+   ADMOB_BANNER_ID=...
+   ```
+
+   Without them the release shows Google's test ads and earns nothing. Never commit the real IDs.
+7. **Consent message for Europe.** The app can show one, but it has to be created and published in AdMob under
+   "Privacy & messaging". Google requires a certified consent message for personalized ads in the EEA, the UK
+   and Switzerland.
+8. **Analytics and crash reports.** Download `google-services.json` from Firebase and put it in `app/`.
+   It is private to you and is ignored by git. Without it the app works but sends no analytics or crash reports.
+9. **Donations.** The products `donate_1`, `donate_2`, `donate_3`, `donate_5`, `donate_8` and `donate_13` must
+   exist and be active in Play Console. Until then the app says that donations are not available.
+10. **Test before release.** Upload to the internal testing track first. Check there: a donation with a test account,
+    real ads, the consent message, and an update from version 4.1.1 on a real phone.
+11. **Listing.** The screenshots are from 2018 and should be replaced.
+
+Google asks for Android 16 (API 36) or newer as the target. This version targets API 37. It also uses Play Billing 9.
+
+## Building the release
+
+```
+./gradlew bundleRelease
+```
+
+The result is `app/build/outputs/bundle/release/app-release.aab`. It is **unsigned**: sign it with the upload key
+before uploading. The upload commands in `fastlane/` are from 2018, build an APK instead of a bundle, and have not
+been updated or tested.
+
+## Data safety: DRAFT answers
+
+> **These are drafts. Check each one yourself before you submit: you are responsible for the answers.**
+> They are based on the code and on what Google publishes about its libraries, read on 31 December 2026.
+> They assume that ads, analytics, crash reports and donations are all switched on, as planned.
+
+**General questions**
+
+| Question | Draft answer | Why |
+|---|---|---|
+| Does the app collect or share user data? | Yes | Through the ads, analytics and crash report libraries |
+| Is all data encrypted in transit? | Yes | Google states this for its libraries, and the app uses only https |
+| Can users create an account? | No | There are no accounts |
+| Can users ask for their data to be deleted? | **Decide** | Answer "yes" only if you offer a way, such as an email address in the privacy policy |
+
+**Data types**
+
+| Data type | Collected | Shared | Purpose | Comes from |
+|---|---|---|---|---|
+| Approximate location | Yes | Yes | Advertising, analytics, fraud prevention | Ads and analytics (from the internet address) |
+| App interactions | Yes | Yes | Advertising, analytics, fraud prevention | Ads and analytics |
+| Crash logs | Yes | Yes | Analytics, advertising, fraud prevention | Crash reports and ads |
+| Diagnostics | Yes | Yes | Analytics, advertising, fraud prevention | Crash reports and ads |
+| Device or other IDs | Yes | Yes | Advertising, analytics, fraud prevention | Ads, analytics and crash reports |
+| Purchase history | Yes | No | Analytics | Analytics records in-app purchases (donations) automatically |
+
+"Shared" is yes where Google's ads library shares the data. Analytics and crash reports alone would normally count as
+a service working for you.
+
+**Points to check**
+
+- *Required or optional?* Users can switch ads off in the settings, but analytics and crash reports have no switch.
+  The draft therefore treats everything as required.
+- *Search words:* they go to arXiv to get results. The app does not store them, and does not send them to analytics
+  itself. Decide whether to list "In-app search history" as collected.
+- *Favorites, downloads, read papers and settings:* they stay on the phone, so they need no answer.
+- *Card details:* Google Play handles them and the app never sees them.
+- *Feedback:* it opens the user's own email app, and the user chooses to send it.
+- *Extra features:* turning on Google Signals, or linking Analytics to Google Ads, can change these answers.
+
+Sources:
+[ads](https://developers.google.com/admob/android/privacy/play-data-disclosure),
+[Firebase](https://firebase.google.com/docs/android/play-data-disclosure),
+[analytics](https://support.google.com/analytics/answer/11582702),
+[the form](https://support.google.com/googleplay/android-developer/answer/10787469),
+[consent](https://support.google.com/admob/answer/13554116),
+[target version](https://support.google.com/googleplay/android-developer/answer/11926878).

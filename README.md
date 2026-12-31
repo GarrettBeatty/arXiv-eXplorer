@@ -7,11 +7,6 @@ arXiv eXplorer is an Android App for [arxiv.org](http://www.arxiv.org).
 <a href='https://play.google.com/store/apps/details?id=com.gbeatty.arxiv&pcampaignid=MKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'>
     <img alt='Get it on Google Play' height="80" src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png'/></a>
 
-<a href="https://f-droid.org/app/com.gbeatty.arxiv">
-    <img src="https://f-droid.org/badge/get-it-on.png"
-         alt="Get it on F-Droid" height="80">
-</a>
-
 Features include:
 
 * Browse categories (Physics, Astronomy, Computer Science, etc)
@@ -34,16 +29,17 @@ Features include:
 
 ```
 git clone https://github.com/GarrettBeatty/arXiv-eXplorer.git
-bundle install
+cd arXiv-eXplorer
+./gradlew assembleDebug
 ```
+
+See [docs/play-store-return.md](docs/play-store-return.md) for release builds.
 
 ## Built With
 
 * [OkHttp](http://square.github.io/okhttp/)
-* [Sugar ORM](http://satyan.github.io/sugar/)
-* [Travis CI](https://travis-ci.org/)
+* [KaTeX](https://katex.org/)
 * [Fastlane](https://fastlane.tools/)
-* [Sectioned-RecyclerView](https://github.com/afollestad/sectioned-recyclerview)
 
 ## Contributing
 
